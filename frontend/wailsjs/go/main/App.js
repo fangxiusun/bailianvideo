@@ -6,6 +6,10 @@ export function ComputeFileSHA256(arg1) {
   return window['go']['main']['App']['ComputeFileSHA256'](arg1);
 }
 
+export function GetFileAsDataURL(arg1) {
+  return window['go']['main']['App']['GetFileAsDataURL'](arg1);
+}
+
 export function GetModelInfo(arg1) {
   return window['go']['main']['App']['GetModelInfo'](arg1);
 }

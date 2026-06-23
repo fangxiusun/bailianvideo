@@ -208,7 +208,7 @@ async function addMedia(typeName) {
     }catch(e){showToast('添加失败: '+e,'error');}
 }
 function removeMedia(idx){mediaItems.splice(idx,1);renderMediaArea();}
-function previewMedia(idx){var item=mediaItems[idx];if(item&&item.filePath)try{App.OpenVideoFile(item.filePath);}catch(e){showToast('预览失败','error');}}
+function previewMedia(idx){var item=mediaItems[idx];if(!item||!item.filePath)return;showPreview(item.filePath,item.mediaCategory);}
 async function submitVideoTask(){
     var model=document.getElementById('model-select').value;
     if(!model){showToast('请选择模型','warning');return;}
@@ -329,6 +329,44 @@ async function showTaskDetail(taskId) {
     }catch(e){showToast('加载详情失败: '+e,'error');}
 }
 function backToList(){document.getElementById('task-list-view').classList.remove('hidden');document.getElementById('task-detail-view').classList.add('hidden');loadTaskList();}
+// Preview Modal
+async function showPreview(filePath, category) {
+    var modal = document.getElementById("preview-modal");
+    var titleEl = document.getElementById("preview-title");
+    var body = document.getElementById("preview-content");
+    var parts = filePath.replace(/\\/g, "/").split("/");
+    var fileName = parts[parts.length - 1];
+    titleEl.textContent = fileName;
+    body.innerHTML = '<div class="preview-loading">加载中...</div>';
+    modal.classList.remove("hidden");
+    try {
+        var dataUrl = await App.GetFileAsDataURL(filePath);
+        if (category === "image") {
+            body.innerHTML = '<img src="' + dataUrl + '">';
+        } else if (category === "video") {
+            body.innerHTML = '<video controls autoplay style="max-width:100%;max-height:75vh" src="' + dataUrl + '"></video>';
+        } else if (category === "audio") {
+            body.innerHTML = '<div style="text-align:center;padding:20px"><div style="font-size:48px;margin-bottom:16px">🎵</div><div>' + fileName + '</div></div><audio controls autoplay src="' + dataUrl + '"></audio>';
+        } else {
+            body.innerHTML = '<div style="text-align:center;padding:40px"><div style="font-size:48px">📄</div><div>' + fileName + '</div></div>';
+        }
+    } catch(e) {
+        body.innerHTML = '<div style="text-align:center;padding:40px"><div style="font-size:48px">❌</div><div>加载失败</div></div>';
+    }
+}
+function closePreview(e) {
+    if (e.target === e.currentTarget) closePreviewForce();
+}
+function closePreviewForce() {
+    var modal = document.getElementById("preview-modal");
+    var body = document.getElementById("preview-content");
+    if(body) body.innerHTML = "";
+    if(modal) modal.classList.add("hidden");
+}
+document.addEventListener("keydown", function(e) {
+    if (e.key === "Escape") closePreviewForce();
+});
+
 // Navigation
 function switchPage(name){
     document.querySelectorAll('.nav-item').forEach(function(i){i.classList.toggle('active',i.dataset.page===name);});

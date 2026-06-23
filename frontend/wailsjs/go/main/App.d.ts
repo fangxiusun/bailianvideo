@@ -7,6 +7,8 @@ import {minio} from '../models';
 
 export function ComputeFileSHA256(arg1:string):Promise<string>;
 
+export function GetFileAsDataURL(arg1:string):Promise<string>;
+
 export function GetModelInfo(arg1:string):Promise<models.ModelInfo>;
 
 export function GetModelNames():Promise<Array<string>>;

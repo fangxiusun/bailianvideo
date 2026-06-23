@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"encoding/base64"
+	"mime"
 	"os/exec"
 	"strings"
 	"time"
@@ -299,6 +301,21 @@ func (a *App) GetVideoPath(taskID string) string {
 		return ""
 	}
 	return t.LocalVideo
+}
+
+func (a *App) GetFileAsDataURL(filePath string) (string, error) {
+	log.Debug("GetFileAsDataURL: %s", filePath)
+	data, err := os.ReadFile(filePath)
+	if err != nil {
+		return "", fmt.Errorf("read file failed: %w", err)
+	}
+	ext := filepath.Ext(filePath)
+	mimeType := mime.TypeByExtension(ext)
+	if mimeType == "" {
+		mimeType = "application/octet-stream"
+	}
+	b64 := base64.StdEncoding.EncodeToString(data)
+	return "data:" + mimeType + ";base64," + b64, nil
 }
 
 func (a *App) ShowError(title, message string) {

@@ -37,6 +37,17 @@
 
     <div id="toast-container"></div>
 
+    <!-- Preview Modal -->
+    <div id="preview-modal" class="preview-overlay hidden" onclick="closePreview(event)">
+        <div class="preview-container">
+            <div class="preview-header">
+                <span id="preview-title">预览</span>
+                <button class="preview-close" onclick="closePreviewForce()">&times;</button>
+            </div>
+            <div id="preview-content" class="preview-body"></div>
+        </div>
+    </div>
+
     <script src="/src/wailsjs/runtime/runtime.js"></script>
     <script src="/src/main.js" ></script>
 </body>
