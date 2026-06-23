@@ -26,12 +26,10 @@ type Manager struct {
 	filePath string
 }
 
-func NewManager() *Manager {
-	homeDir, _ := os.UserHomeDir()
-	configDir := filepath.Join(homeDir, ".bailianvideo")
-	os.MkdirAll(configDir, 0755)
+func NewManager(dataDir string) *Manager {
+	os.MkdirAll(dataDir, 0755)
 	return &Manager{
-		filePath: filepath.Join(configDir, "config.json"),
+		filePath: filepath.Join(dataDir, "config.json"),
 	}
 }
 

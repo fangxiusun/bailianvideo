@@ -29,11 +29,19 @@ type App struct {
 	dataDir     string
 }
 
+func getDataDir() string {
+	exe, err := os.Executable()
+	if err != nil {
+		homeDir, _ := os.UserHomeDir()
+		return filepath.Join(homeDir, ".bailianvideo")
+	}
+	return filepath.Dir(exe)
+}
+
 func NewApp() *App {
-	homeDir, _ := os.UserHomeDir()
-	dataDir := filepath.Join(homeDir, ".bailianvideo")
+	dataDir := getDataDir()
 	return &App{
-		cfgMgr:  config.NewManager(),
+		cfgMgr:  config.NewManager(dataDir),
 		taskMgr: task.NewManager(dataDir),
 		dataDir: dataDir,
 	}

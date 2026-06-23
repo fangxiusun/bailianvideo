@@ -27,9 +27,23 @@ type UploadResult struct {
 	URL        string `json:"url"`
 }
 
+func sanitizeEndpoint(endpoint string) string {
+	ep := strings.TrimSpace(endpoint)
+	ep = strings.TrimPrefix(ep, "https://")
+	ep = strings.TrimPrefix(ep, "http://")
+	ep = strings.TrimPrefix(ep, "HTTPS://")
+	ep = strings.TrimPrefix(ep, "HTTP://")
+	ep = strings.TrimRight(ep, "/")
+	// Remove any path component
+	if idx := strings.Index(ep, "/"); idx != -1 {
+		ep = ep[:idx]
+	}
+	return ep
+}
+
 func NewUploader(endpoint, accessKey, secretKey, bucket string, useSSL bool) *Uploader {
 	return &Uploader{
-		endpoint:  endpoint,
+		endpoint:  sanitizeEndpoint(endpoint),
 		accessKey: accessKey,
 		secretKey: secretKey,
 		bucket:    bucket,

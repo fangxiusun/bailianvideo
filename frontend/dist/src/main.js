@@ -63,7 +63,7 @@ function initSettingsPage() {
     +'<div class="form-group"><label>API 服务器地址</label><input type="text" id="cfg-api-host" placeholder="https://api.example.com"></div>'
     +'<div class="form-group"><label>API Token</label><input type="text" id="cfg-api-token" placeholder="sk-xxxxxxx"></div></div>'
     +'<div class="card"><div class="card-title">📦 MinIO 存储配置</div>'
-    +'<div class="form-row"><div class="form-group"><label>MinIO 地址</label><input type="text" id="cfg-minio-endpoint" placeholder="minio.example.com:9000"></div>'
+    +'<div class="form-row"><div class="form-group"><label>MinIO 地址</label><input type="text" id="cfg-minio-endpoint" placeholder="minio.example.com:9000 (不含http://)"></div>'
     +'<div class="form-group"><label>Bucket 名称</label><input type="text" id="cfg-minio-bucket" placeholder="my-bucket"></div></div>'
     +'<div class="form-row"><div class="form-group"><label>Access Key</label><input type="text" id="cfg-minio-access" placeholder="access key"></div>'
     +'<div class="form-group"><label>Secret Key</label><input type="password" id="cfg-minio-secret" placeholder="secret key"></div></div>'

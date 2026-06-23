@@ -275,8 +275,7 @@ func (m *Manager) pollSingleTask(t *Task) {
 }
 
 func (m *Manager) downloadVideo(url, taskID string) (string, error) {
-	homeDir, _ := os.UserHomeDir()
-	videoDir := filepath.Join(homeDir, ".bailianvideo", "videos")
+	videoDir := filepath.Join(filepath.Dir(m.filePath), "videos")
 	os.MkdirAll(videoDir, 0755)
 
 	log.Info("Downloading video: url=%s taskID=%s", url, taskID)
