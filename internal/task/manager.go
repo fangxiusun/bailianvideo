@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"bailianvideo/internal/api"
+	"bailianvideo/internal/log"
 )
 
 type TaskStatus string
@@ -94,6 +95,7 @@ func (m *Manager) Events() <-chan TaskEvent {
 }
 
 func (m *Manager) load() {
+	log.Debug("Loading tasks from: %s", m.filePath)
 	data, err := os.ReadFile(m.filePath)
 	if err != nil {
 		return
@@ -118,10 +120,12 @@ func (m *Manager) save() {
 
 func (m *Manager) Start() {
 	m.load()
+	log.Info("TaskManager started, loaded %d tasks", len(m.tasks))
 	go m.pollLoop()
 }
 
 func (m *Manager) Stop() {
+	log.Info("TaskManager stopping")
 	close(m.quit)
 }
 
@@ -134,6 +138,7 @@ func (m *Manager) CreateTask(task *Task) {
 	task.PollLogs = make([]TaskLog, 0)
 	m.tasks[task.ID] = task
 	m.save()
+	log.Info("Task created: id=%s model=%s", task.ID, task.Model)
 }
 
 func (m *Manager) UpdateTask(id string, updater func(*Task)) {
@@ -210,6 +215,7 @@ func (m *Manager) pollSingleTask(t *Task) {
 	}
 
 	if err != nil {
+		log.Error("Poll error: task_id=%s err=%v", t.TaskID, err)
 		task.PollLogs = append(task.PollLogs, TaskLog{
 			Timestamp: time.Now().Unix(),
 			Error:     err.Error(),
@@ -228,6 +234,7 @@ func (m *Manager) pollSingleTask(t *Task) {
 	apiStatus := resp.Data.Status
 	switch apiStatus {
 	case "SUCCESS":
+		log.Info("Task succeeded: id=%s task_id=%s", t.ID, t.TaskID)
 		task.Status = StatusSuccess
 		task.Progress = "100%"
 		if resp.Data.Result != nil && resp.Data.Result.Output != nil {
@@ -247,6 +254,7 @@ func (m *Manager) pollSingleTask(t *Task) {
 		m.events <- TaskEvent{TaskID: task.ID, Status: StatusSuccess, Task: m.cloneTask(task)}
 		return
 	case "FAILED", "CANCELED", "UNKNOWN":
+		log.Warn("Task failed: id=%s reason=%s", t.ID, resp.Data.FailReason)
 		task.Status = StatusFailed
 		task.FailReason = resp.Data.FailReason
 		if task.FailReason == "" {
@@ -271,6 +279,7 @@ func (m *Manager) downloadVideo(url, taskID string) (string, error) {
 	videoDir := filepath.Join(homeDir, ".bailianvideo", "videos")
 	os.MkdirAll(videoDir, 0755)
 
+	log.Info("Downloading video: url=%s taskID=%s", url, taskID)
 	localPath := filepath.Join(videoDir, taskID+".mp4")
 
 	resp, err := http.Get(url)
@@ -294,7 +303,8 @@ func (m *Manager) downloadVideo(url, taskID string) (string, error) {
 		return "", fmt.Errorf("failed to write file: %w", err)
 	}
 
-	return localPath, nil
+	log.Info("Video downloaded: %s", localPath)
+		return localPath, nil
 }
 
 func (m *Manager) cloneTask(t *Task) *Task {

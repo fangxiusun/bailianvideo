@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"bailianvideo/internal/log"
 	"github.com/minio/minio-go/v7"
 	"github.com/minio/minio-go/v7/pkg/credentials"
 )
@@ -52,6 +53,7 @@ func (u *Uploader) connect() error {
 }
 
 func (u *Uploader) TestConnection() error {
+	log.Info("MinIO TestConnection: endpoint=%s bucket=%s", u.endpoint, u.bucket)
 	if err := u.connect(); err != nil {
 		return err
 	}
@@ -64,6 +66,7 @@ func (u *Uploader) TestConnection() error {
 	if !exists {
 		return fmt.Errorf("bucket %s does not exist", u.bucket)
 	}
+	log.Info("MinIO TestConnection succeeded")
 	return nil
 }
 
@@ -106,10 +109,12 @@ func (u *Uploader) UploadFile(filePath, sha256Hash string) (*UploadResult, error
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 
+	log.Info("MinIO uploading: object=%s contentType=%s", objectName, contentType)
 	_, err := u.client.FPutObject(ctx, u.bucket, objectName, filePath, minio.PutObjectOptions{
 		ContentType: contentType,
 	})
 	if err != nil {
+		log.Error("MinIO upload failed: object=%s err=%v", objectName, err)
 		return nil, fmt.Errorf("failed to upload file: %w", err)
 	}
 
@@ -119,6 +124,7 @@ func (u *Uploader) UploadFile(filePath, sha256Hash string) (*UploadResult, error
 	}
 	fileURL := fmt.Sprintf("%s://%s/%s/%s", scheme, u.endpoint, u.bucket, objectName)
 
+	log.Info("MinIO upload success: object=%s url=%s", objectName, fileURL)
 	return &UploadResult{
 		ObjectName: objectName,
 		URL:        fileURL,

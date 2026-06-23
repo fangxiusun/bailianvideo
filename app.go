@@ -14,6 +14,7 @@ import (
 	"bailianvideo/internal/minio"
 	"bailianvideo/internal/models"
 	"bailianvideo/internal/task"
+	"bailianvideo/internal/log"
 	"bailianvideo/internal/util"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
@@ -40,13 +41,18 @@ func NewApp() *App {
 
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+	log.Init(a.dataDir)
+	log.Info("Application startup")
 	a.taskMgr.Start()
 	a.initClients()
 	go a.listenTaskEvents()
+	log.Info("All subsystems initialized")
 }
 
 func (a *App) shutdown(ctx context.Context) {
+	log.Info("Application shutting down")
 	a.taskMgr.Stop()
+	log.Close()
 }
 
 func (a *App) initClients() {
@@ -54,17 +60,24 @@ func (a *App) initClients() {
 	if cfg.APIHost != "" && cfg.APIToken != "" {
 		a.apiClient = api.NewClient(cfg.APIHost, cfg.APIToken)
 		a.taskMgr.SetAPIClient(a.apiClient)
+		log.Info("API client initialized: host=%s", cfg.APIHost)
+	} else {
+		log.Warn("API client not configured (missing host or token)")
 	}
 	if cfg.MinIOEndpoint != "" {
 		a.minioClient = minio.NewUploader(
 			cfg.MinIOEndpoint, cfg.MinIOAccessKey,
 			cfg.MinIOSecretKey, cfg.MinIOBucket, cfg.MinIOUseSSL,
 		)
+		log.Info("MinIO client initialized: endpoint=%s bucket=%s", cfg.MinIOEndpoint, cfg.MinIOBucket)
+	} else {
+		log.Warn("MinIO client not configured (missing endpoint)")
 	}
 }
 
 func (a *App) listenTaskEvents() {
 	for ev := range a.taskMgr.Events() {
+		log.Info("Task event: id=%s status=%s", ev.TaskID, string(ev.Status))
 		taskData, _ := json.Marshal(ev.Task)
 		runtime.EventsEmit(a.ctx, "task:"+string(ev.Status), string(taskData))
 		runtime.EventsEmit(a.ctx, "task:updated", string(taskData))
@@ -76,20 +89,30 @@ func (a *App) LoadConfig() config.Config {
 }
 
 func (a *App) SaveConfig(cfg config.Config) error {
+	log.Info("Saving config: api_host=%s minio=%s", cfg.APIHost, cfg.MinIOEndpoint)
 	err := a.cfgMgr.Save(cfg)
 	if err != nil {
+		log.Error("Save config failed: %v", err)
 		return err
 	}
 	a.initClients()
+	log.Info("Config saved successfully")
 	return nil
 }
 
 func (a *App) TestMinIOConnection(cfg config.Config) error {
+	log.Info("Testing MinIO connection: endpoint=%s bucket=%s", cfg.MinIOEndpoint, cfg.MinIOBucket)
 	uploader := minio.NewUploader(
 		cfg.MinIOEndpoint, cfg.MinIOAccessKey,
 		cfg.MinIOSecretKey, cfg.MinIOBucket, cfg.MinIOUseSSL,
 	)
-	return uploader.TestConnection()
+	err := uploader.TestConnection()
+	if err != nil {
+		log.Error("MinIO connection test failed: %v", err)
+	} else {
+		log.Info("MinIO connection test succeeded")
+	}
+	return err
 }
 
 func (a *App) GetModelNames() []string {
@@ -105,6 +128,7 @@ func (a *App) GetModelInfo(modelName string) (models.ModelInfo, error) {
 }
 
 func (a *App) OpenFileDialog(mediaType string, acceptTypes string, extensions []string) (string, error) {
+	log.Debug("OpenFileDialog: type=%s accept=%s", mediaType, acceptTypes)
 	filters := []runtime.FileFilter{}
 	if len(extensions) > 0 {
 		pattern := ""
@@ -133,10 +157,18 @@ func (a *App) OpenFileDialog(mediaType string, acceptTypes string, extensions []
 }
 
 func (a *App) ComputeFileSHA256(filePath string) (string, error) {
-	return util.ComputeFileSHA256(filePath)
+	log.Debug("Computing SHA256: %s", filePath)
+	hash, err := util.ComputeFileSHA256(filePath)
+	if err != nil {
+		log.Error("SHA256 failed: file=%s err=%v", filePath, err)
+	} else {
+		log.Debug("SHA256: file=%s hash=%s", filePath, hash[:16]+"...")
+	}
+	return hash, err
 }
 
 func (a *App) UploadFileToMinIO(filePath, sha256Hash string) (*minio.UploadResult, error) {
+	log.Info("Uploading to MinIO: file=%s sha256=%s", filePath, sha256Hash[:16]+"...")
 	if a.minioClient == nil {
 		cfg := a.cfgMgr.Get()
 		a.minioClient = minio.NewUploader(
@@ -148,6 +180,8 @@ func (a *App) UploadFileToMinIO(filePath, sha256Hash string) (*minio.UploadResul
 }
 
 func (a *App) SubmitVideoTask(requestJSON string) (*task.Task, error) {
+	log.Info("SubmitVideoTask called")
+	log.Debug("Request data: %s", requestJSON)
 	var req struct {
 		Model      string             `json:"model"`
 		Prompt     string             `json:"prompt"`
@@ -219,6 +253,7 @@ func (a *App) SubmitVideoTask(requestJSON string) (*task.Task, error) {
 		SubmitResp: string(submitRespJSON),
 	}
 	a.taskMgr.CreateTask(t)
+	log.Info("Task created: id=%s task_id=%s model=%s", t.ID, t.TaskID, t.Model)
 	return t, nil
 }
 
@@ -231,6 +266,7 @@ func (a *App) GetTaskDetail(taskID string) *task.Task {
 }
 
 func (a *App) OpenVideoFile(path string) error {
+	log.Info("OpenVideoFile: %s", path)
 	if path == "" {
 		return fmt.Errorf("路径为空")
 	}

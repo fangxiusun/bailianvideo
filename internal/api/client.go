@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"bailianvideo/internal/log"
 	"strings"
 	"time"
 )
@@ -106,6 +107,7 @@ func NewClient(host, token string) *Client {
 }
 
 func (c *Client) SubmitTask(req VideoRequest) (*SubmitResponse, error) {
+	log.Info("API SubmitTask: model=%s", req.Model)
 	body, err := json.Marshal(req)
 	if err != nil {
 		return nil, fmt.Errorf("failed to marshal request: %w", err)
@@ -128,6 +130,7 @@ func (c *Client) SubmitTask(req VideoRequest) (*SubmitResponse, error) {
 	respBody, _ := io.ReadAll(resp.Body)
 
 	if resp.StatusCode != http.StatusOK {
+		log.Error("API SubmitTask error: status=%d body=%s", resp.StatusCode, string(respBody))
 		return nil, fmt.Errorf("API error (status %d): %s", resp.StatusCode, string(respBody))
 	}
 
@@ -135,6 +138,7 @@ func (c *Client) SubmitTask(req VideoRequest) (*SubmitResponse, error) {
 	if err := json.Unmarshal(respBody, &result); err != nil {
 		return nil, fmt.Errorf("failed to parse response: %w", err)
 	}
+	log.Info("API SubmitTask success: task_id=%s status=%s", result.TaskID, result.Status)
 	return &result, nil
 }
 
@@ -155,6 +159,7 @@ func (c *Client) PollTask(taskID string) (*PollResponse, error) {
 	respBody, _ := io.ReadAll(resp.Body)
 
 	if resp.StatusCode != http.StatusOK {
+		log.Error("API PollTask error: status=%d body=%s", resp.StatusCode, string(respBody))
 		return nil, fmt.Errorf("poll error (status %d): %s", resp.StatusCode, string(respBody))
 	}
 
