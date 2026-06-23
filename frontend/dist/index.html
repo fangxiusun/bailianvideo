@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>百炼视频</title>
+    <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+    <div id="app">
+        <nav id="sidebar">
+            <div class="logo">
+                <h2>🎬 百炼视频</h2>
+                <span class="subtitle">AI视频生成工具</span>
+            </div>
+            <ul class="nav-list">
+                <li class="nav-item active" data-page="create">
+                    <span class="nav-icon">🎥</span>
+                    <span>创建视频</span>
+                </li>
+                <li class="nav-item" data-page="tasks">
+                    <span class="nav-icon">📋</span>
+                    <span>任务列表</span>
+                </li>
+                <li class="nav-item" data-page="settings">
+                    <span class="nav-icon">⚙️</span>
+                    <span>设置</span>
+                </li>
+            </ul>
+        </nav>
+        <main id="content">
+            <div id="page-create" class="page active"></div>
+            <div id="page-tasks" class="page"></div>
+            <div id="page-settings" class="page"></div>
+        </main>
+    </div>
+
+    <div id="toast-container"></div>
+
+    <script src="/src/wailsjs/runtime/runtime.js"></script>
+    <script src="/src/main.js" type="module"></script>
+</body>
+</html>
