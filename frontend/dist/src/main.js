@@ -56,17 +56,27 @@ async function testMinIO() {
     try { await App.TestMinIOConnection(cfg); showToast('MinIO连接测试成功!','success'); }
     catch(e) { showToast('MinIO连接失败: '+e,'error'); }
 }
+function toggleVis(inputId, el) {
+    var inp = document.getElementById(inputId);
+    if (inp.type === 'password') {
+        inp.type = 'text';
+        el.textContent = '🙈';
+    } else {
+        inp.type = 'password';
+        el.textContent = '👁';
+    }
+}
 function initSettingsPage() {
     var page = document.getElementById('page-settings');
     page.innerHTML = '<h2 style="margin-bottom:20px">⚙️ 设置</h2>'
     +'<div class="card"><div class="card-title">🌐 API 服务器配置</div>'
     +'<div class="form-group"><label>API 服务器地址</label><input type="text" id="cfg-api-host" placeholder="https://api.example.com"></div>'
-    +'<div class="form-group"><label>API Token</label><input type="text" id="cfg-api-token" placeholder="sk-xxxxxxx"></div></div>'
+    +'<div class="form-group"><label>API Token</label><div style="position:relative"><input type="password" id="cfg-api-token" placeholder="sk-xxxxxxx" style="padding-right:36px"><span onclick="toggleVis('cfg-api-token',this)" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:18px;user-select:none">👁</span></div></div></div>'
     +'<div class="card"><div class="card-title">📦 MinIO 存储配置</div>'
     +'<div class="form-row"><div class="form-group"><label>MinIO 地址</label><input type="text" id="cfg-minio-endpoint" placeholder="minio.example.com:9000 (不含http://)"></div>'
     +'<div class="form-group"><label>Bucket 名称</label><input type="text" id="cfg-minio-bucket" placeholder="my-bucket"></div></div>'
     +'<div class="form-row"><div class="form-group"><label>Access Key</label><input type="text" id="cfg-minio-access" placeholder="access key"></div>'
-    +'<div class="form-group"><label>Secret Key</label><input type="password" id="cfg-minio-secret" placeholder="secret key"></div></div>'
+    +'<div class="form-group"><label>Secret Key</label><div style="position:relative"><input type="password" id="cfg-minio-secret" placeholder="secret key" style="padding-right:36px"><span onclick="toggleVis('cfg-minio-secret',this)" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:18px;user-select:none">👁</span></div></div></div>'
     +'<div class="form-group"><div class="toggle-wrap"><label class="toggle"><input type="checkbox" id="cfg-minio-ssl"><span class="toggle-slider"></span></label><span>使用 SSL</span></div></div>'
     +'<div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-primary" onclick="saveSettings()">💾 保存配置</button>'
     +'<button class="btn btn-outline" onclick="testMinIO()">🔗 测试MinIO连接</button></div></div>';

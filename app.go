@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"os/exec"
 	"strings"
 	"time"
 
@@ -282,7 +283,13 @@ func (a *App) OpenVideoFile(path string) error {
 		runtime.BrowserOpenURL(a.ctx, path)
 		return nil
 	}
-	runtime.BrowserOpenURL(a.ctx, "file:///"+filepath.ToSlash(path))
+	// Use system default application to open local files
+	cmd := exec.Command("cmd", "/c", "start", "", path)
+	if err := cmd.Start(); err != nil {
+		log.Error("OpenVideoFile failed: %v", err)
+		return fmt.Errorf("打开文件失败: %w", err)
+	}
+	log.Info("OpenVideoFile: opened with system default app")
 	return nil
 }
 
