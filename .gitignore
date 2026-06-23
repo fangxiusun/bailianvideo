@@ -1,7 +1,8 @@
-# Build output
+﻿# Build output
 bailianvideo.exe
 bailianvideo.exe.manifest
 bailianvideo.exe.syso
+build/bin/
 
 # Go build cache
 gocache/

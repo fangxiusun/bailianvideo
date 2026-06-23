@@ -1,10 +1,9 @@
 {
-  "$schema": "https://wails.io/schemas/config.v2.json",
   "name": "bailianvideo",
   "outputfilename": "bailianvideo",
   "frontend:dir": "frontend",
   "frontend:install": "",
-  "frontend:build": "echo done",
+  "frontend:build": "cmd /c echo skip",
   "frontend:dev:watcher": "",
   "frontend:dev:serverUrl": "",
   "author": {
