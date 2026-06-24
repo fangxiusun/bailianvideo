@@ -157,7 +157,7 @@ async function onModelChange() {
         renderMediaArea();
     } catch(e) { showToast('获取模型信息失败: '+e,'error'); }
 }
-function showHide(id, vis) { var el=document.getElementById(id); if(el){var g=el.closest('.form-group'); if(g) g.style.display=vis?'':'none';} }
+function showHide(elemId, vis) { var el=document.getElementById(elemId); if(!el)return; var g=el.closest('.form-group'); if(!g)return; if(vis){g.classList.remove('hidden');g.style.display='';}else{g.classList.add('hidden');g.style.display='none';}}
 function showEl(id) { showHide(id, true); }
 function hideEl(id) { showHide(id, false); }
 function openLink(ev, url) { ev.preventDefault(); try{App.OpenVideoFile(url);}catch(e){} }
