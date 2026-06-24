@@ -260,10 +260,13 @@ func (a *App) SubmitVideoTask(requestJSON string) (t *task.Task, err error) {
 	log.Debug("Actual API request: %s", string(apiReqJSON))
 
 	submitResp, err := a.apiClient.SubmitTask(apiReq)
+	log.Info("SubmitTask returned: err=%v", err)
 	if err != nil {
 		return nil, fmt.Errorf("提交任务失败: %w", err)
 	}
+	log.Info("SubmitTask resp: task_id=%s status=%s", submitResp.TaskID, submitResp.Status)
 	submitRespJSON, _ := json.Marshal(submitResp)
+	log.Info("submitRespJSON marshaled: len=%d", len(submitRespJSON))
 	t = &task.Task{
 		ID:         fmt.Sprintf("local_%d", time.Now().UnixNano()),
 		TaskID:     submitResp.TaskID,
@@ -275,8 +278,10 @@ func (a *App) SubmitVideoTask(requestJSON string) (t *task.Task, err error) {
 		PostData:   string(apiReqJSON),
 		SubmitResp: string(submitRespJSON),
 	}
+	log.Info("Calling CreateTask...")
 	a.taskMgr.CreateTask(t)
 	log.Info("Task created: id=%s task_id=%s model=%s", t.ID, t.TaskID, t.Model)
+	log.Info("SubmitVideoTask returning successfully")
 	return t, nil
 }
 

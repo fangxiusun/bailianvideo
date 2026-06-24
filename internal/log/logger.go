@@ -99,6 +99,7 @@ func (l *Logger) write(level Level, format string, args ...interface{}) {
 	msg := fmt.Sprintf(format, args...)
 	line := fmt.Sprintf("[%s] [%-5s] %s\n", ts, levelNames[level], msg)
 	l.file.WriteString(line)
+	l.file.Sync()
 }
 
 // Public API
