@@ -27,7 +27,11 @@ export function OpenFileDialog(arg1:string,arg2:string,arg3:Array<string>):Promi
 
 export function OpenVideoFile(arg1:string):Promise<void>;
 
+export function ReloadModels():Promise<void>;
+
 export function SaveConfig(arg1:config.Config):Promise<void>;
+
+export function SaveModels():Promise<void>;
 
 export function ShowError(arg1:string,arg2:string):Promise<void>;
 

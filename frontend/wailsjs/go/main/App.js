@@ -46,8 +46,16 @@ export function OpenVideoFile(arg1) {
   return window['go']['main']['App']['OpenVideoFile'](arg1);
 }
 
+export function ReloadModels() {
+  return window['go']['main']['App']['ReloadModels']();
+}
+
 export function SaveConfig(arg1) {
   return window['go']['main']['App']['SaveConfig'](arg1);
+}
+
+export function SaveModels() {
+  return window['go']['main']['App']['SaveModels']();
 }
 
 export function ShowError(arg1, arg2) {

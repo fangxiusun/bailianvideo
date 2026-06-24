@@ -62,6 +62,11 @@ func (a *App) startup(ctx context.Context) {
 	a.taskMgr.Start()
 	a.initClients()
 	a.startFileServer()
+	if err := models.InitModels(a.dataDir); err != nil {
+		log.Error("Failed to init models: %v", err)
+	} else {
+		log.Info("Models initialized: %d models loaded", len(models.ModelMap))
+	}
 	go a.listenTaskEvents()
 	log.Info("All subsystems initialized")
 }
@@ -395,6 +400,15 @@ func (a *App) GetFileAsDataURL(filePath string) (string, error) {
 	return "data:" + mimeType + ";base64," + b64, nil
 }
 
+func (a *App) ReloadModels() error {
+	log.Info("Reloading models from config file")
+	return models.ReloadModels()
+}
+
+func (a *App) SaveModels() error {
+	log.Info("Saving models to config file")
+	return models.SaveModels()
+}
 func (a *App) ShowError(title, message string) {
 	runtime.MessageDialog(a.ctx, runtime.MessageDialogOptions{
 		Type:    runtime.ErrorDialog,

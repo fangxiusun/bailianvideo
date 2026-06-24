@@ -1,18 +1,63 @@
-﻿# Build output
-bailianvideo.exe
-bailianvideo.exe.manifest
-bailianvideo.exe.syso
-build/bin/
-
+﻿# ==================== Go ====================
 # Go build cache
+*.exe
+*.exe.manifest
+*.exe.syso
+*.test
+*.out
 gocache/
 gomod/
 
-# IDE
+# ==================== Wails ====================
+# Build output directory (runtime data)
+build/bin/
+# Keep build resources (icons, manifests)
+!build/windows/
+!build/appicon.png
+
+# ==================== Runtime Data ====================
+# User configuration
+config.json
+
+# Task data
+tasks.json
+
+# Model configuration (auto-generated)
+models.json
+models*.json
+
+# Logs
+logs/
+*.log
+
+# Downloaded videos
+videos/
+
+# ==================== Backup Files ====================
+*.bak
+*.orig
+*.backup
+
+# ==================== IDE ====================
 .idea/
 .vscode/
 *.swp
+*.swo
+*~
+*.sublime-project
+*.sublime-workspace
 
-# OS
+# ==================== OS ====================
 Thumbs.db
 .DS_Store
+Desktop.ini
+*.lnk
+
+# ==================== Node ====================
+node_modules/
+npm-debug.log*
+
+# ==================== Temporary ====================
+*.tmp
+*.temp
+package/

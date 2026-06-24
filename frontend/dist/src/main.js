@@ -131,8 +131,14 @@ async function onModelChange() {
         var resSel = document.getElementById('param-resolution'); resSel.innerHTML = '';
         (info.resolutions||[]).forEach(function(r){ var o=document.createElement('option'); o.value=r; o.textContent=r; if(r===info.default_resolution) o.selected=true; resSel.appendChild(o); });
         // Ratio
-        var ratioSel = document.getElementById('param-ratio'); ratioSel.innerHTML = '';
-        (info.ratios||[]).forEach(function(r){ var o=document.createElement('option'); o.value=r; o.textContent=r; if(r===info.default_ratio) o.selected=true; ratioSel.appendChild(o); });
+        var ratioGroup = document.getElementById('param-ratio').closest('.form-group');
+        if (info.ratio && info.ratio.visible) {
+            ratioGroup.style.display = '';
+            var ratioSel = document.getElementById('param-ratio'); ratioSel.innerHTML = '';
+            (info.ratio.options||[]).forEach(function(r){ var o=document.createElement('option'); o.value=r; o.textContent=r; if(r===info.ratio.default) o.selected=true; ratioSel.appendChild(o); });
+        } else {
+            ratioGroup.style.display = 'none';
+        }
         // Duration
         var dc = document.getElementById('duration-container');
         var dr = info.duration_range;
@@ -240,7 +246,8 @@ async function submitVideoTask(){
         }
     }
     // Build params
-    var params={resolution:document.getElementById('param-resolution').value,ratio:document.getElementById('param-ratio').value};
+    var params={resolution:document.getElementById('param-resolution').value};
+    var ratioEl=document.getElementById('param-ratio');if(ratioEl&&ratioEl.closest('.form-group').style.display!=='none')params.ratio=ratioEl.value;
     var durEl=document.getElementById('param-duration');if(durEl)params.duration=parseInt(durEl.value);
     var wmEl=document.getElementById('param-watermark');if(wmEl&&wmEl.closest('.form-group').style.display!=='none')params.watermark=wmEl.checked;
     var seedEl=document.getElementById('param-seed');if(seedEl&&seedEl.value!==''&&seedEl.closest('.form-group').style.display!=='none')params.seed=parseInt(seedEl.value);

@@ -137,8 +137,7 @@ export namespace models {
 	    help_link: string;
 	    resolutions: string[];
 	    default_resolution: string;
-	    ratios: string[];
-	    default_ratio: string;
+	    ratio?: FieldConfig;
 	    duration_range: DurationRange;
 	    has_watermark: boolean;
 	    has_seed: boolean;
@@ -160,8 +159,7 @@ export namespace models {
 	        this.help_link = source["help_link"];
 	        this.resolutions = source["resolutions"];
 	        this.default_resolution = source["default_resolution"];
-	        this.ratios = source["ratios"];
-	        this.default_ratio = source["default_ratio"];
+	        this.ratio = this.convertValues(source["ratio"], FieldConfig);
 	        this.duration_range = this.convertValues(source["duration_range"], DurationRange);
 	        this.has_watermark = source["has_watermark"];
 	        this.has_seed = source["has_seed"];
