@@ -10,6 +10,10 @@ export function GetFileAsDataURL(arg1) {
   return window['go']['main']['App']['GetFileAsDataURL'](arg1);
 }
 
+export function GetFilePreviewURL(arg1) {
+  return window['go']['main']['App']['GetFilePreviewURL'](arg1);
+}
+
 export function GetModelInfo(arg1) {
   return window['go']['main']['App']['GetModelInfo'](arg1);
 }

@@ -1,35 +1,40 @@
-package main
+﻿package main
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"os"
-	"path/filepath"
-	"encoding/base64"
 	"mime"
+	"net"
+	"net/http"
+	"net/url"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"time"
 
 	"bailianvideo/internal/api"
 	"bailianvideo/internal/config"
+	"bailianvideo/internal/log"
 	"bailianvideo/internal/minio"
 	"bailianvideo/internal/models"
 	"bailianvideo/internal/task"
-	"bailianvideo/internal/log"
 	"bailianvideo/internal/util"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 type App struct {
-	ctx         context.Context
-	cfgMgr      *config.Manager
-	taskMgr     *task.Manager
-	apiClient   *api.Client
-	minioClient *minio.Uploader
-	dataDir     string
+	fileServer     *http.Server
+	fileServerPort int
+	ctx            context.Context
+	cfgMgr         *config.Manager
+	taskMgr        *task.Manager
+	apiClient      *api.Client
+	minioClient    *minio.Uploader
+	dataDir        string
 }
 
 func getDataDir() string {
@@ -56,12 +61,68 @@ func (a *App) startup(ctx context.Context) {
 	log.Info("Application startup")
 	a.taskMgr.Start()
 	a.initClients()
+	a.startFileServer()
 	go a.listenTaskEvents()
 	log.Info("All subsystems initialized")
 }
 
+func (a *App) startFileServer() {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/file", func(w http.ResponseWriter, r *http.Request) {
+		filePath := r.URL.Query().Get("path")
+		if filePath == "" {
+			http.Error(w, "missing path", http.StatusBadRequest)
+			return
+		}
+		absPath, err := filepath.Abs(filePath)
+		if err != nil {
+			http.Error(w, "invalid path", http.StatusBadRequest)
+			return
+		}
+		if _, err := os.Stat(absPath); os.IsNotExist(err) {
+			http.Error(w, "file not found", http.StatusNotFound)
+			return
+		}
+		ext := filepath.Ext(absPath)
+		mimeType := mime.TypeByExtension(ext)
+		if mimeType == "" {
+			mimeType = "application/octet-stream"
+		}
+		w.Header().Set("Content-Type", mimeType)
+		w.Header().Set("Accept-Ranges", "bytes")
+		http.ServeFile(w, r, absPath)
+	})
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		log.Error("Failed to start file server: %v", err)
+		return
+	}
+	a.fileServerPort = listener.Addr().(*net.TCPAddr).Port
+	a.fileServer = &http.Server{Handler: mux}
+	go func() {
+		if err := a.fileServer.Serve(listener); err != nil && err != http.ErrServerClosed {
+			log.Error("File server error: %v", err)
+		}
+	}()
+	log.Info("File server started on port %d", a.fileServerPort)
+}
+
+func (a *App) GetFilePreviewURL(filePath string) string {
+	if a.fileServerPort == 0 {
+		return ""
+	}
+	absPath, err := filepath.Abs(filePath)
+	if err != nil {
+		return ""
+	}
+	return fmt.Sprintf("http://127.0.0.1:%d/file?path=%s", a.fileServerPort, url.QueryEscape(absPath))
+}
+
 func (a *App) shutdown(ctx context.Context) {
 	log.Info("Application shutting down")
+	if a.fileServer != nil {
+		a.fileServer.Close()
+	}
 	a.taskMgr.Stop()
 	log.Close()
 }
@@ -302,7 +363,6 @@ func (a *App) OpenVideoFile(path string) error {
 		runtime.BrowserOpenURL(a.ctx, path)
 		return nil
 	}
-	// Use system default application to open local files
 	cmd := exec.Command("cmd", "/c", "start", "", path)
 	if err := cmd.Start(); err != nil {
 		log.Error("OpenVideoFile failed: %v", err)

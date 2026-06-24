@@ -312,7 +312,7 @@ async function showTaskDetail(taskId) {
         }
         if(t.post_data){h+='<div class="card-title mt-16">📤 提交数据</div>';try{h+='<pre class="poll-log">'+JSON.stringify(JSON.parse(t.post_data),null,2)+'</pre>';}catch(e){h+='<pre class="poll-log">'+t.post_data+'</pre>';}}
         if(t.submit_response){h+='<div class="card-title mt-16">📥 提交响应</div>';try{h+='<pre class="poll-log">'+JSON.stringify(JSON.parse(t.submit_response),null,2)+'</pre>';}catch(e){h+='<pre class="poll-log">'+t.submit_response+'</pre>';}}
-        if(t.local_video){h+='<div class="card-title mt-16">🎬 视频预览</div><video class="video-preview" controls style="cursor:pointer" onclick="showPreview(t.local_video,\'video\')" src="about:blank"></video><button class="btn btn-primary btn-sm mt-8" onclick="showPreview(t.local_video,\'video\')">▶ 在应用内预览视频</button>';}
+        if(t.local_video){h+='<div class="card-title mt-16">视频预览</div><div class="video-preview-container" id="video-preview-area"></div><button class="btn btn-primary mt-8" data-path="' + t.local_video + '" onclick="loadInlineVideo(this.getAttribute(\'data-path\'))">加载视频预览</button>';}
         if(t.usage){
             h+='<div class="card-title mt-16">📊 使用统计</div><div class="usage-stats">';
             if(t.usage.SR)h+='<div class="usage-stat"><div class="value">'+t.usage.SR+'</div><div class="label">分辨率</div></div>';
@@ -347,18 +347,35 @@ async function showPreview(filePath, category) {
     body.innerHTML = '<div class="preview-loading">加载中...</div>';
     modal.classList.remove("hidden");
     try {
-        var dataUrl = await App.GetFileAsDataURL(filePath);
-        if (category === "image") {
+        if (category === "video" || category === "audio") {
+            var fileUrl = await App.GetFilePreviewURL(filePath);
+            if (!fileUrl) throw new Error("无法获取文件URL");
+            if (category === "video") {
+                body.innerHTML = '<video controls autoplay style="max-width:100%;max-height:75vh" src="' + fileUrl + '"></video>';
+            } else {
+                body.innerHTML = '<div style="text-align:center;padding:20px"><div style="font-size:48px;margin-bottom:16px">🎵</div><div>' + fileName + '</div></div><audio controls autoplay src="' + fileUrl + '"></audio>';
+            }
+        } else if (category === "image") {
+            var dataUrl = await App.GetFileAsDataURL(filePath);
             body.innerHTML = '<img src="' + dataUrl + '">';
-        } else if (category === "video") {
-            body.innerHTML = '<video controls autoplay style="max-width:100%;max-height:75vh" src="' + dataUrl + '"></video>';
-        } else if (category === "audio") {
-            body.innerHTML = '<div style="text-align:center;padding:20px"><div style="font-size:48px;margin-bottom:16px">🎵</div><div>' + fileName + '</div></div><audio controls autoplay src="' + dataUrl + '"></audio>';
         } else {
             body.innerHTML = '<div style="text-align:center;padding:40px"><div style="font-size:48px">📄</div><div>' + fileName + '</div></div>';
         }
     } catch(e) {
-        body.innerHTML = '<div style="text-align:center;padding:40px"><div style="font-size:48px">❌</div><div>加载失败</div></div>';
+        body.innerHTML = '<div style="text-align:center;padding:40px"><div style="font-size:48px">❌</div><div>加载失败: ' + e.message + '</div></div>';
+    }
+}
+
+async function loadInlineVideo(filePath) {
+    var container = document.getElementById("video-preview-area");
+    if (!container) return;
+    container.innerHTML = '<div class="preview-loading">加载中...</div>';
+    try {
+        var fileUrl = await App.GetFilePreviewURL(filePath);
+        if (!fileUrl) throw new Error("无法获取文件URL");
+        container.innerHTML = '<video controls style="width:100%;max-width:640px;border-radius:8px;background:#000" src="' + fileUrl + '"></video>';
+    } catch(e) {
+        container.innerHTML = '<div style="text-align:center;padding:20px;color:#f87171">加载失败: ' + e.message + '</div>';
     }
 }
 function closePreview(e) {

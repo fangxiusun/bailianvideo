@@ -1,4 +1,4 @@
-:root {
+﻿:root {
     --primary: #4f46e5;
     --primary-hover: #4338ca;
     --primary-light: #e0e7ff;
@@ -199,3 +199,18 @@ textarea { resize: vertical; min-height: 80px; }
     text-align: center;
     color: var(--text-light);
 }
+
+.video-preview-container {
+    width: 100%;
+    max-width: 640px;
+    border-radius: var(--radius);
+    background: #000;
+    margin: 12px 0;
+    overflow: hidden;
+    min-height: 0;
+}
+.video-preview-container video {
+    width: 100%;
+    display: block;
+}
+.mt-8 { margin-top: 8px; }
