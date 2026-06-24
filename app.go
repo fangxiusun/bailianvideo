@@ -190,7 +190,13 @@ func (a *App) UploadFileToMinIO(filePath, sha256Hash string) (*minio.UploadResul
 	return a.minioClient.UploadFile(filePath, sha256Hash)
 }
 
-func (a *App) SubmitVideoTask(requestJSON string) (*task.Task, error) {
+func (a *App) SubmitVideoTask(requestJSON string) (t *task.Task, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			log.Error("SubmitVideoTask panic: %v", r)
+			err = fmt.Errorf("internal error: %v", r)
+		}
+	}()
 	log.Info("SubmitVideoTask called")
 	log.Debug("Request data: %s", requestJSON)
 	var req struct {
@@ -258,7 +264,7 @@ func (a *App) SubmitVideoTask(requestJSON string) (*task.Task, error) {
 		return nil, fmt.Errorf("提交任务失败: %w", err)
 	}
 	submitRespJSON, _ := json.Marshal(submitResp)
-	t := &task.Task{
+	t = &task.Task{
 		ID:         fmt.Sprintf("local_%d", time.Now().UnixNano()),
 		TaskID:     submitResp.TaskID,
 		Model:      req.Model,

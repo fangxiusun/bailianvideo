@@ -113,9 +113,14 @@ func (m *Manager) save() {
 	tasks := m.GetAllTasks()
 	data, err := json.MarshalIndent(tasks, "", "  ")
 	if err != nil {
+		log.Error("save: marshal failed: %v", err)
 		return
 	}
-	os.WriteFile(m.filePath, data, 0644)
+	if err := os.WriteFile(m.filePath, data, 0644); err != nil {
+		log.Error("save: write file failed: path=%s err=%v", m.filePath, err)
+	} else {
+		log.Debug("save: wrote %d tasks to %s", len(tasks), m.filePath)
+	}
 }
 
 func (m *Manager) Start() {
