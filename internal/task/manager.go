@@ -110,7 +110,10 @@ func (m *Manager) load() {
 }
 
 func (m *Manager) save() {
-	tasks := m.GetAllTasks()
+	tasks := make([]*Task, 0, len(m.tasks))
+	for _, t := range m.tasks {
+		tasks = append(tasks, t)
+	}
 	data, err := json.MarshalIndent(tasks, "", "  ")
 	if err != nil {
 		log.Error("save: marshal failed: %v", err)
