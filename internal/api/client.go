@@ -39,6 +39,7 @@ type VideoRequest struct {
 	PromptExtend *bool             `json:"prompt_extend,omitempty"`
 	Audio        *bool             `json:"audio,omitempty"`
 	ShotType     *string           `json:"shot_type,omitempty"`
+	NegativePrompt *string         `json:"negative_prompt,omitempty"`
 }
 
 type SubmitResponse struct {

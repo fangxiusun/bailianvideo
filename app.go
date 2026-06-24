@@ -241,6 +241,9 @@ func (a *App) SubmitVideoTask(requestJSON string) (*task.Task, error) {
 	if st, ok := req.Parameters["shot_type"].(string); ok && st != "" {
 		apiReq.ShotType = &st
 	}
+	if np, ok := req.Parameters["negative_prompt"].(string); ok && np != "" {
+		apiReq.NegativePrompt = &np
+	}
 	if a.apiClient == nil {
 		a.initClients()
 	}

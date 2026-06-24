@@ -93,7 +93,9 @@ async function initCreatePage() {
     +'<div class="form-group"><label>选择模型</label><select id="model-select"><option value="">-- 请选择模型 --</option></select></div>'
     +'<div id="model-info-box" class="model-info hidden"></div>'
     +'<div class="form-group mt-16"><label>Prompt（视频描述）</label>'
-    +'<textarea id="prompt-input" rows="4" placeholder="请描述您想要生成的视频内容..."></textarea></div></div>'
+    +'<textarea id="prompt-input" rows="4" placeholder="请描述您想要生成的视频内容..."></textarea></div>'
++'<div class="form-group hidden" id="fg-negative-prompt"><label>反向提示词 (Negative Prompt)</label>'
++'<textarea id="negative-prompt-input" rows="2" placeholder="描述您不想在视频中出现的内容..."></textarea></div></div>'
     +'<div class="card"><div class="card-title">⚙️ 参数设置</div>'
     +'<div class="form-row-3"><div class="form-group"><label>分辨率</label><select id="param-resolution"></select></div>'
     +'<div class="form-group"><label>比例</label><select id="param-ratio"></select></div>'
@@ -150,6 +152,8 @@ async function onModelChange() {
         if(info.audio && info.audio.visible){ showEl('fg-audio'); document.getElementById('param-audio').checked=info.audio.default==='true'; } else { hideEl('fg-audio'); }
         // Shot type
         if(info.shot_type && info.shot_type.visible){ showEl('fg-shot-type'); var st=document.getElementById('param-shot-type'); st.innerHTML=''; (info.shot_type.options||['single','multi']).forEach(function(o2){ var op=document.createElement('option'); op.value=o2; op.textContent=o2+(o2==='single'?' (单镜头)':' (多镜头)'); if(o2===info.shot_type.default)op.selected=true; st.appendChild(op); }); } else { hideEl('fg-shot-type'); }
+        // Negative prompt
+        if(info.negative_prompt && info.negative_prompt.visible){ showEl('fg-negative-prompt'); } else { hideEl('fg-negative-prompt'); document.getElementById('negative-prompt-input').value=''; }
         renderMediaArea();
     } catch(e) { showToast('获取模型信息失败: '+e,'error'); }
 }
@@ -244,6 +248,7 @@ async function submitVideoTask(){
     var peEl=document.getElementById('param-prompt-extend');if(peEl&&peEl.closest('.form-group').style.display!=='none')params.prompt_extend=peEl.checked;
     var audioEl=document.getElementById('param-audio');if(audioEl&&audioEl.closest('.form-group').style.display!=='none')params.audio=audioEl.checked;
     var stEl=document.getElementById('param-shot-type');if(stEl&&stEl.closest('.form-group').style.display!=='none')params.shot_type=stEl.value;
+    var npEl=document.getElementById('negative-prompt-input');if(npEl&&npEl.value.trim()!==''&&npEl.closest('.form-group').style.display!=='none')params.negative_prompt=npEl.value.trim();
     var reqData={model:model,prompt:prompt,media:mediaItems.map(function(m){return{local_path:m.filePath,remote_url:m.remoteURL,media_type:m.mediaType,sha256:m.sha256};}),parameters:params};
     try{
         showToast('正在提交任务...','info');
