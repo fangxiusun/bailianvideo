@@ -23,11 +23,16 @@ type MediaItem struct {
 }
 
 type Metadata struct {
-	Resolution  string `json:"resolution,omitempty"`
-	Ratio       string `json:"ratio,omitempty"`
-	Duration    *int   `json:"duration,omitempty"`
-	Watermark   *bool  `json:"watermark,omitempty"`
-	Seed        *int   `json:"seed,omitempty"`
+	Resolution     string  `json:"resolution,omitempty"`
+	Ratio          string  `json:"ratio,omitempty"`
+	Duration       *int    `json:"duration,omitempty"`
+	Watermark      *bool   `json:"watermark,omitempty"`
+	Seed           *int    `json:"seed,omitempty"`
+	AudioSetting   *string `json:"audio_setting,omitempty"`
+	PromptExtend   *bool   `json:"prompt_extend,omitempty"`
+	Audio          *bool   `json:"audio,omitempty"`
+	ShotType       *string `json:"shot_type,omitempty"`
+	NegativePrompt *string `json:"negative_prompt,omitempty"`
 }
 
 type VideoRequest struct {

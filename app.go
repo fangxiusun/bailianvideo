@@ -230,19 +230,19 @@ func (a *App) SubmitVideoTask(requestJSON string) (*task.Task, error) {
 		apiReq.Metadata.Seed = &s
 	}
 	if as, ok := req.Parameters["audio_setting"].(string); ok && as != "" {
-		apiReq.AudioSetting = &as
+		apiReq.Metadata.AudioSetting = &as
 	}
 	if pe, ok := req.Parameters["prompt_extend"].(bool); ok {
-		apiReq.PromptExtend = &pe
+		apiReq.Metadata.PromptExtend = &pe
 	}
 	if audio, ok := req.Parameters["audio"].(bool); ok {
-		apiReq.Audio = &audio
+		apiReq.Metadata.Audio = &audio
 	}
 	if st, ok := req.Parameters["shot_type"].(string); ok && st != "" {
-		apiReq.ShotType = &st
+		apiReq.Metadata.ShotType = &st
 	}
 	if np, ok := req.Parameters["negative_prompt"].(string); ok && np != "" {
-		apiReq.NegativePrompt = &np
+		apiReq.Metadata.NegativePrompt = &np
 	}
 	if a.apiClient == nil {
 		a.initClients()
