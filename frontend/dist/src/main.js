@@ -259,6 +259,7 @@ async function submitVideoTask(){
     }catch(e){showToast('提交失败: '+e,'error');}
 }
 // Tasks Page
+var currentDetailTaskId = null;
 function initTasksPage() {
     var page=document.getElementById('page-tasks');
     page.innerHTML='<h2 style="margin-bottom:20px">📋 任务列表</h2>'
@@ -285,6 +286,7 @@ async function loadTaskList() {
     }catch(e){showToast('加载失败: '+e,'error');}
 }
 async function showTaskDetail(taskId) {
+    currentDetailTaskId = taskId;
     try{
         var t=await App.GetTaskDetail(taskId);
         if(!t){showToast('任务不存在','error');return;}
@@ -310,7 +312,7 @@ async function showTaskDetail(taskId) {
         }
         if(t.post_data){h+='<div class="card-title mt-16">📤 提交数据</div>';try{h+='<pre class="poll-log">'+JSON.stringify(JSON.parse(t.post_data),null,2)+'</pre>';}catch(e){h+='<pre class="poll-log">'+t.post_data+'</pre>';}}
         if(t.submit_response){h+='<div class="card-title mt-16">📥 提交响应</div>';try{h+='<pre class="poll-log">'+JSON.stringify(JSON.parse(t.submit_response),null,2)+'</pre>';}catch(e){h+='<pre class="poll-log">'+t.submit_response+'</pre>';}}
-        if(t.local_video){h+='<div class="card-title mt-16">🎬 视频预览</div><video class="video-preview" controls src="file:///'+t.local_video.replace(/\\/g,'/')+'"></video>';}
+        if(t.local_video){h+='<div class="card-title mt-16">🎬 视频预览</div><video class="video-preview" controls style="cursor:pointer" onclick="showPreview(t.local_video,\'video\')" src="about:blank"></video><button class="btn btn-primary btn-sm mt-8" onclick="showPreview(t.local_video,\'video\')">▶ 在应用内预览视频</button>';}
         if(t.usage){
             h+='<div class="card-title mt-16">📊 使用统计</div><div class="usage-stats">';
             if(t.usage.SR)h+='<div class="usage-stat"><div class="value">'+t.usage.SR+'</div><div class="label">分辨率</div></div>';
@@ -333,7 +335,7 @@ async function showTaskDetail(taskId) {
         c.innerHTML=h;
     }catch(e){showToast('加载详情失败: '+e,'error');}
 }
-function backToList(){document.getElementById('task-list-view').classList.remove('hidden');document.getElementById('task-detail-view').classList.add('hidden');loadTaskList();}
+function backToList(){currentDetailTaskId=null;document.getElementById('task-list-view').classList.remove('hidden');document.getElementById('task-detail-view').classList.add('hidden');loadTaskList();}
 // Preview Modal
 async function showPreview(filePath, category) {
     var modal = document.getElementById("preview-modal");
@@ -389,7 +391,12 @@ document.addEventListener('DOMContentLoaded',function(){
     initSettingsPage();initCreatePage();initTasksPage();
     if(window.runtime){
         window.runtime.EventsOn('task:updated',function(data){
-            try{var t=JSON.parse(data);showToast('任务状态更新: '+t.status,t.status==='success'?'success':'info');loadTaskList();}catch(e){}
+            try{
+                var t=JSON.parse(data);
+                showToast('任务状态更新: '+t.status,t.status==='success'?'success':'info');
+                loadTaskList();
+                if(currentDetailTaskId && t.id===currentDetailTaskId){showTaskDetail(currentDetailTaskId);}
+            }catch(e){}
         });
         window.runtime.EventsOn('task:success',function(){showToast('🎉 视频生成完成!','success');});
         window.runtime.EventsOn('task:failed',function(data){
