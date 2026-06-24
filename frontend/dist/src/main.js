@@ -142,7 +142,24 @@ async function onModelChange() {
         // Duration
         var dc = document.getElementById('duration-container');
         var dr = info.duration_range;
-        if (dr.is_range) { dc.innerHTML = '<input type="number" id="param-duration" min="'+dr.min+'" max="'+dr.max+'" step="'+dr.step+'" value="'+dr.min+'">'; }
+        if (dr.is_range) { 
+            dc.innerHTML = '<input type="number" id="param-duration" min="'+dr.min+'" max="'+dr.max+'" step="'+dr.step+'" value="'+dr.min+'">'; 
+            var durInput = document.getElementById('param-duration');
+            durInput.addEventListener('change', function(){ 
+                var v = parseInt(this.value);
+                if(isNaN(v)) v = dr.min;
+                if(v < dr.min) v = dr.min;
+                if(v > dr.max) v = dr.max;
+                this.value = v;
+            });
+            durInput.addEventListener('blur', function(){ 
+                var v = parseInt(this.value);
+                if(isNaN(v)) v = dr.min;
+                if(v < dr.min) v = dr.min;
+                if(v > dr.max) v = dr.max;
+                this.value = v;
+            });
+        }
         else if (dr.discrete && dr.discrete.length>0) { var s='<select id="param-duration">'; dr.discrete.forEach(function(v){ s+='<option value="'+v+'">'+v+'秒</option>'; }); s+='</select>'; dc.innerHTML=s; }
         else { dc.innerHTML = '<input type="number" id="param-duration" value="'+dr.min+'">'; }
         // Watermark, Seed
@@ -248,7 +265,19 @@ async function submitVideoTask(){
     // Build params
     var params={resolution:document.getElementById('param-resolution').value};
     var ratioEl=document.getElementById('param-ratio');if(ratioEl&&ratioEl.closest('.form-group').style.display!=='none')params.ratio=ratioEl.value;
-    var durEl=document.getElementById('param-duration');if(durEl)params.duration=parseInt(durEl.value);
+    var durEl=document.getElementById('param-duration');
+    if(durEl){
+        var durVal=parseInt(durEl.value);
+        if(durEl.tagName==='SELECT'){
+            params.duration=durVal;
+        }else{
+            var durMin=parseInt(durEl.min)||0,durMax=parseInt(durEl.max)||999;
+            if(isNaN(durVal)||durVal<durMin)durVal=durMin;
+            if(durVal>durMax)durVal=durMax;
+            durEl.value=durVal;
+            params.duration=durVal;
+        }
+    }
     var wmEl=document.getElementById('param-watermark');if(wmEl&&wmEl.closest('.form-group').style.display!=='none')params.watermark=wmEl.checked;
     var seedEl=document.getElementById('param-seed');if(seedEl&&seedEl.value!==''&&seedEl.closest('.form-group').style.display!=='none')params.seed=parseInt(seedEl.value);
     var asEl=document.getElementById('param-audio-setting');if(asEl&&asEl.closest('.form-group').style.display!=='none')params.audio_setting=asEl.value;
