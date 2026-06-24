@@ -250,6 +250,9 @@ func (a *App) SubmitVideoTask(requestJSON string) (*task.Task, error) {
 	if a.apiClient == nil {
 		return nil, fmt.Errorf("请先配置 API 服务器信息")
 	}
+	apiReqJSON, _ := json.Marshal(apiReq)
+	log.Debug("Actual API request: %s", string(apiReqJSON))
+
 	submitResp, err := a.apiClient.SubmitTask(apiReq)
 	if err != nil {
 		return nil, fmt.Errorf("提交任务失败: %w", err)
@@ -263,7 +266,7 @@ func (a *App) SubmitVideoTask(requestJSON string) (*task.Task, error) {
 		Media:      req.Media,
 		Parameters: req.Parameters,
 		RequestURL: a.cfgMgr.Get().APIHost + "/v1/video/generations",
-		PostData:   requestJSON,
+		PostData:   string(apiReqJSON),
 		SubmitResp: string(submitRespJSON),
 	}
 	a.taskMgr.CreateTask(t)
