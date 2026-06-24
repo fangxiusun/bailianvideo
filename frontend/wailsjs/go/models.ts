@@ -146,6 +146,7 @@ export namespace models {
 	    prompt_extend?: FieldConfig;
 	    audio?: FieldConfig;
 	    shot_type?: FieldConfig;
+	    negative_prompt?: FieldConfig;
 	    media_types: MediaTypeConfig[];
 	
 	    static createFrom(source: any = {}) {
@@ -168,6 +169,7 @@ export namespace models {
 	        this.prompt_extend = this.convertValues(source["prompt_extend"], FieldConfig);
 	        this.audio = this.convertValues(source["audio"], FieldConfig);
 	        this.shot_type = this.convertValues(source["shot_type"], FieldConfig);
+	        this.negative_prompt = this.convertValues(source["negative_prompt"], FieldConfig);
 	        this.media_types = this.convertValues(source["media_types"], MediaTypeConfig);
 	    }
 	

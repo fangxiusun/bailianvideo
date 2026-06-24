@@ -16,6 +16,7 @@ type ModelInfo struct {
 	PromptExtend  *FieldConfig      `json:"prompt_extend,omitempty"`
 	Audio         *FieldConfig      `json:"audio,omitempty"`
 	ShotType      *FieldConfig      `json:"shot_type,omitempty"`
+	NegativePrompt *FieldConfig     `json:"negative_prompt,omitempty"`
 	MediaTypes    []MediaTypeConfig `json:"media_types"`
 }
 
@@ -59,6 +60,7 @@ var ModelMap = map[string]ModelInfo{
 		PromptExtend:  &FieldConfig{Visible: true, Default: "true"},
 		Audio:         &FieldConfig{Visible: false},
 		ShotType:      &FieldConfig{Visible: false},
+		NegativePrompt: &FieldConfig{Visible: true},
 		MediaTypes: []MediaTypeConfig{
 			{Type: "audio_url", Label: "音频文件", AcceptTypes: "audio/*", Extensions: []string{".wav", ".mp3"}, MaxCount: 1, Required: false},
 		},
@@ -78,6 +80,7 @@ var ModelMap = map[string]ModelInfo{
 		PromptExtend:  &FieldConfig{Visible: true, Default: "true"},
 		Audio:         &FieldConfig{Visible: false},
 		ShotType:      &FieldConfig{Visible: false},
+		NegativePrompt: &FieldConfig{Visible: true},
 		MediaTypes: []MediaTypeConfig{
 			{Type: "img_url", Label: "参考图片", AcceptTypes: "image/*", Extensions: []string{".jpg", ".jpeg", ".png", ".webp"}, MaxCount: 1, Required: true},
 		},
@@ -97,6 +100,7 @@ var ModelMap = map[string]ModelInfo{
 		PromptExtend:  &FieldConfig{Visible: true, Default: "true"},
 		Audio:         &FieldConfig{Visible: false},
 		ShotType:      &FieldConfig{Visible: false},
+		NegativePrompt: &FieldConfig{Visible: true},
 		MediaTypes:    []MediaTypeConfig{},
 	},
 	"wan2.1-flf2v-plus": {
@@ -114,6 +118,7 @@ var ModelMap = map[string]ModelInfo{
 		PromptExtend:  &FieldConfig{Visible: true, Default: "true"},
 		Audio:         &FieldConfig{Visible: false},
 		ShotType:      &FieldConfig{Visible: false},
+		NegativePrompt: &FieldConfig{Visible: true},
 		MediaTypes: []MediaTypeConfig{
 			{Type: "first_frame_url", Label: "首帧图片", AcceptTypes: "image/*", Extensions: []string{".jpg", ".jpeg", ".png", ".webp"}, MaxCount: 1, Required: true},
 			{Type: "last_frame_url", Label: "尾帧图片", AcceptTypes: "image/*", Extensions: []string{".jpg", ".jpeg", ".png", ".webp"}, MaxCount: 1, Required: true},
@@ -134,6 +139,7 @@ var ModelMap = map[string]ModelInfo{
 		PromptExtend:  &FieldConfig{Visible: true, Default: "true"},
 		Audio:         &FieldConfig{Visible: false},
 		ShotType:      &FieldConfig{Visible: false},
+		NegativePrompt: &FieldConfig{Visible: true},
 		MediaTypes:    []MediaTypeConfig{},
 	},
 	"wan2.1-i2v-turbo": {
@@ -151,6 +157,7 @@ var ModelMap = map[string]ModelInfo{
 		PromptExtend:  &FieldConfig{Visible: true, Default: "true"},
 		Audio:         &FieldConfig{Visible: false},
 		ShotType:      &FieldConfig{Visible: false},
+		NegativePrompt: &FieldConfig{Visible: true},
 		MediaTypes: []MediaTypeConfig{
 			{Type: "img_url", Label: "参考图片", AcceptTypes: "image/*", Extensions: []string{".jpg", ".jpeg", ".png", ".webp"}, MaxCount: 1, Required: true},
 		},
@@ -170,6 +177,7 @@ var ModelMap = map[string]ModelInfo{
 		PromptExtend:  &FieldConfig{Visible: true, Default: "true"},
 		Audio:         &FieldConfig{Visible: true, Default: "false"},
 		ShotType:      &FieldConfig{Visible: true, Options: []string{"single", "multi"}, Default: "single"},
+		NegativePrompt: &FieldConfig{Visible: true},
 		MediaTypes: []MediaTypeConfig{
 			{Type: "video", Label: "输入视频", AcceptTypes: "video/*", Extensions: []string{".mp4", ".avi", ".mov", ".webm"}, MaxCount: 1, Required: true},
 			{Type: "reference_image", Label: "参考图片", AcceptTypes: "image/*", Extensions: []string{".jpg", ".jpeg", ".png", ".webp"}, MaxCount: 3, Required: false},
@@ -191,6 +199,7 @@ var ModelMap = map[string]ModelInfo{
 		PromptExtend:  &FieldConfig{Visible: true, Default: "true"},
 		Audio:         &FieldConfig{Visible: false},
 		ShotType:      &FieldConfig{Visible: true, Options: []string{"single", "multi"}, Default: "single"},
+		NegativePrompt: &FieldConfig{Visible: true},
 		MediaTypes: []MediaTypeConfig{
 			{Type: "video", Label: "输入视频", AcceptTypes: "video/*", Extensions: []string{".mp4", ".avi", ".mov", ".webm"}, MaxCount: 1, Required: true},
 			{Type: "ref_image_url", Label: "参考图片", AcceptTypes: "image/*", Extensions: []string{".jpg", ".jpeg", ".png", ".webp"}, MaxCount: 5, Required: false},
