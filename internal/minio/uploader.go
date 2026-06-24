@@ -1,4 +1,4 @@
-package minio
+﻿package minio
 
 import (
 	"context"
@@ -84,6 +84,27 @@ func (u *Uploader) TestConnection() error {
 	return nil
 }
 
+// ObjectExists checks if an object already exists in the bucket
+func (u *Uploader) ObjectExists(objectName string) (bool, error) {
+	if err := u.connect(); err != nil {
+		return false, err
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	_, err := u.client.StatObject(ctx, u.bucket, objectName, minio.StatObjectOptions{})
+	if err != nil {
+		// Check if error is "not found"
+		errResponse := minio.ToErrorResponse(err)
+		if errResponse.Code == "NoSuchKey" || errResponse.Code == "NotFound" {
+			return false, nil
+		}
+		return false, fmt.Errorf("failed to check object existence: %w", err)
+	}
+	return true, nil
+}
+
 func (u *Uploader) UploadFile(filePath, sha256Hash string) (*UploadResult, error) {
 	if err := u.connect(); err != nil {
 		return nil, err
@@ -91,6 +112,25 @@ func (u *Uploader) UploadFile(filePath, sha256Hash string) (*UploadResult, error
 
 	ext := strings.ToLower(filepath.Ext(filePath))
 	objectName := sha256Hash + ext
+
+	// Check if file already exists
+	exists, err := u.ObjectExists(objectName)
+	if err != nil {
+		log.Error("MinIO check existence failed: object=%s err=%v", objectName, err)
+		// Continue with upload even if check fails
+	} else if exists {
+		// File already exists, return URL directly
+		scheme := "http"
+		if u.useSSL {
+			scheme = "https"
+		}
+		fileURL := fmt.Sprintf("%s://%s/%s/%s", scheme, u.endpoint, u.bucket, objectName)
+		log.Info("MinIO file already exists, skip upload: object=%s url=%s", objectName, fileURL)
+		return &UploadResult{
+			ObjectName: objectName,
+			URL:        fileURL,
+		}, nil
+	}
 
 	contentType := "application/octet-stream"
 	switch ext {
@@ -124,7 +164,7 @@ func (u *Uploader) UploadFile(filePath, sha256Hash string) (*UploadResult, error
 	defer cancel()
 
 	log.Info("MinIO uploading: object=%s contentType=%s", objectName, contentType)
-	_, err := u.client.FPutObject(ctx, u.bucket, objectName, filePath, minio.PutObjectOptions{
+	_, err = u.client.FPutObject(ctx, u.bucket, objectName, filePath, minio.PutObjectOptions{
 		ContentType: contentType,
 	})
 	if err != nil {
