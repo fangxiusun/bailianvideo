@@ -1,4 +1,4 @@
-﻿# ==================== Go ====================
+# ==================== Go ====================
 # Go build cache
 *.exe
 *.exe.manifest
@@ -61,3 +61,5 @@ npm-debug.log*
 *.tmp
 *.temp
 package/
+# CI build releases
+build/releases/

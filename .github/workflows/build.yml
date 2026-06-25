@@ -1,0 +1,136 @@
+name: Build All Platforms
+
+on:
+  push:
+    tags:
+      - "v*"
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version tag (e.g. 1.0.0)"
+        required: false
+        default: "dev"
+
+permissions:
+  contents: write
+
+env:
+  APP_NAME: bailianvideo
+  GO_VERSION: "1.24"
+  WAILS_VERSION: "v2.12.0"
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            platform: darwin/amd64
+            label: macOS-x64
+            ext: ""
+          - os: macos-latest
+            platform: darwin/arm64
+            label: macOS-arm64
+            ext: ""
+          - os: windows-latest
+            platform: windows/amd64
+            label: Windows-x64
+            ext: ".exe"
+          - os: windows-latest
+            platform: windows/arm64
+            label: Windows-arm64
+            ext: ".exe"
+          - os: ubuntu-latest
+            platform: linux/amd64
+            label: Linux-x64
+            ext: ""
+
+    runs-on: ${{ matrix.os }}
+    name: Build ${{ matrix.label }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Install Wails
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@${{ env.WAILS_VERSION }}
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.0-dev
+
+      - name: Determine version
+        id: version
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ github.event.inputs.version }}" ]; then
+            echo "ver=${{ github.event.inputs.version }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.ref_type }}" = "tag" ]; then
+            echo "ver=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
+          else
+            SHORT_SHA=$(git rev-parse --short HEAD)
+            echo "ver=dev-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build
+        shell: bash
+        run: |
+          VER="${{ steps.version.outputs.ver }}"
+          PLATFORM="${{ matrix.platform }}"
+          OS="${PLATFORM%%/*}"
+          ARCH="${PLATFORM##*/}"
+          BIN_NAME="${APP_NAME}-${VER}-${OS}-${ARCH}${{ matrix.ext }}"
+
+          wails build \
+            -platform "${PLATFORM}" \
+            -o "${BIN_NAME}" \
+            -s \
+            -ldflags "-s -w" \
+            -trimpath
+
+          mkdir -p release
+          mv "${BIN_NAME}" release/
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.APP_NAME }}-${{ steps.version.outputs.ver }}-${{ matrix.label }}
+          path: release/
+          retention-days: 30
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    name: Create Release
+
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: List artifacts
+        run: find artifacts -type f | sort
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/**/*
+          generate_release_notes: true
+          draft: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
