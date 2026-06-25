@@ -87,33 +87,33 @@ jobs:
           PLATFORM="${{ matrix.platform }}"
           OS="${PLATFORM%%/*}"
           ARCH="${PLATFORM##*/}"
+          BIN_BASE="${APP_NAME}-${VER}-${OS}-${ARCH}"
+
+          # Windows binary must have .exe suffix
+          OUT_NAME="${BIN_BASE}"
+          [ "$OS" = "windows" ] && OUT_NAME="${BIN_BASE}.exe"
 
           wails build \
             -platform "${PLATFORM}" \
-            -o "${APP_NAME}-${VER}-${OS}-${ARCH}" \
+            -o "${OUT_NAME}" \
             -s \
             -ldflags "-s -w" \
             -trimpath
 
           mkdir -p release
-          BIN_BASE="${APP_NAME}-${VER}-${OS}-${ARCH}"
 
-          # wails puts all binaries in build/bin/
-          # -o sets the binary name but does NOT add .exe on Windows
           if [ "$OS" = "darwin" ]; then
-            # macOS .app bundle
             APP_BIN="build/bin/${APP_NAME}.app/Contents/MacOS"
-            for candidate in "${APP_BIN}/${BIN_BASE}" "${APP_BIN}/${APP_NAME}"; do
-              if [ -f "$candidate" ]; then cp "$candidate" "release/${BIN_BASE}"; break; fi
+            for f in "${APP_BIN}/${OUT_NAME}" "${APP_BIN}/${APP_NAME}"; do
+              [ -f "$f" ] && cp "$f" "release/${BIN_BASE}" && break
             done
           elif [ "$OS" = "windows" ]; then
-            # wails -o does NOT append .exe, check both
-            for candidate in "build/bin/${BIN_BASE}" "build/bin/${BIN_BASE}.exe" "build/bin/${APP_NAME}.exe"; do
-              if [ -f "$candidate" ]; then cp "$candidate" "release/${BIN_BASE}.exe"; break; fi
+            for f in "build/bin/${OUT_NAME}" "build/bin/${BIN_BASE}"; do
+              [ -f "$f" ] && cp "$f" "release/${OUT_NAME}" && break
             done
           else
-            for candidate in "build/bin/${BIN_BASE}" "build/bin/${APP_NAME}"; do
-              if [ -f "$candidate" ]; then cp "$candidate" "release/${BIN_BASE}"; break; fi
+            for f in "build/bin/${OUT_NAME}" "build/bin/${APP_NAME}"; do
+              [ -f "$f" ] && cp "$f" "release/${BIN_BASE}" && break
             done
           fi
 
