@@ -42,7 +42,7 @@ jobs:
           - os: windows-latest
             platform: windows/arm64
             label: Windows-arm64
-          - os: ubuntu-latest
+          - os: ubuntu-22.04
             platform: linux/amd64
             label: Linux-x64
 
@@ -65,7 +65,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.0-dev
 
       - name: Determine version
         id: version
@@ -96,44 +96,31 @@ jobs:
             -trimpath
 
           mkdir -p release
-
-          # wails puts all binaries in build/bin/
-          # macOS: build/bin/<name>.app/Contents/MacOS/<name>
-          # Windows: build/bin/<name>.exe
-          # Linux: build/bin/<name>
           BIN_BASE="${APP_NAME}-${VER}-${OS}-${ARCH}"
 
+          # wails puts all binaries in build/bin/
+          # -o sets the binary name but does NOT add .exe on Windows
           if [ "$OS" = "darwin" ]; then
-            APP_PATH="build/bin/${APP_NAME}.app/Contents/MacOS"
-            if [ -f "${APP_PATH}/${BIN_BASE}" ]; then
-              cp "${APP_PATH}/${BIN_BASE}" "release/${BIN_BASE}"
-            elif [ -f "${APP_PATH}/${APP_NAME}" ]; then
-              cp "${APP_PATH}/${APP_NAME}" "release/${BIN_BASE}"
-            else
-              echo "::error::macOS binary not found in ${APP_PATH}"
-              ls -R build/bin/ || true
-              exit 1
-            fi
+            # macOS .app bundle
+            APP_BIN="build/bin/${APP_NAME}.app/Contents/MacOS"
+            for candidate in "${APP_BIN}/${BIN_BASE}" "${APP_BIN}/${APP_NAME}"; do
+              if [ -f "$candidate" ]; then cp "$candidate" "release/${BIN_BASE}"; break; fi
+            done
           elif [ "$OS" = "windows" ]; then
-            if [ -f "build/bin/${BIN_BASE}.exe" ]; then
-              cp "build/bin/${BIN_BASE}.exe" "release/${BIN_BASE}.exe"
-            elif [ -f "build/bin/${APP_NAME}.exe" ]; then
-              cp "build/bin/${APP_NAME}.exe" "release/${BIN_BASE}.exe"
-            else
-              echo "::error::Windows binary not found in build/bin/"
-              ls -R build/bin/ || true
-              exit 1
-            fi
+            # wails -o does NOT append .exe, check both
+            for candidate in "build/bin/${BIN_BASE}" "build/bin/${BIN_BASE}.exe" "build/bin/${APP_NAME}.exe"; do
+              if [ -f "$candidate" ]; then cp "$candidate" "release/${BIN_BASE}.exe"; break; fi
+            done
           else
-            if [ -f "build/bin/${BIN_BASE}" ]; then
-              cp "build/bin/${BIN_BASE}" "release/${BIN_BASE}"
-            elif [ -f "build/bin/${APP_NAME}" ]; then
-              cp "build/bin/${APP_NAME}" "release/${BIN_BASE}"
-            else
-              echo "::error::Linux binary not found in build/bin/"
-              ls -R build/bin/ || true
-              exit 1
-            fi
+            for candidate in "build/bin/${BIN_BASE}" "build/bin/${APP_NAME}"; do
+              if [ -f "$candidate" ]; then cp "$candidate" "release/${BIN_BASE}"; break; fi
+            done
+          fi
+
+          if [ -z "$(ls -A release/)" ]; then
+            echo "::error::Binary not found in build/bin/"
+            ls -lhR build/bin/ || true
+            exit 1
           fi
 
           echo "=== release/ ==="
