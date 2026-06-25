@@ -89,7 +89,6 @@ jobs:
           ARCH="${PLATFORM##*/}"
           BIN_BASE="${APP_NAME}-${VER}-${OS}-${ARCH}"
 
-          # Windows binary must have .exe suffix
           OUT_NAME="${BIN_BASE}"
           [ "$OS" = "windows" ] && OUT_NAME="${BIN_BASE}.exe"
 
@@ -107,6 +106,8 @@ jobs:
             for f in "${APP_BIN}/${OUT_NAME}" "${APP_BIN}/${APP_NAME}"; do
               [ -f "$f" ] && cp "$f" "release/${BIN_BASE}" && break
             done
+            # Remove quarantine attribute so macOS won't block local testing
+            xattr -cr "release/${BIN_BASE}" 2>/dev/null || true
           elif [ "$OS" = "windows" ]; then
             for f in "build/bin/${OUT_NAME}" "build/bin/${BIN_BASE}"; do
               [ -f "$f" ] && cp "$f" "release/${OUT_NAME}" && break
@@ -115,6 +116,7 @@ jobs:
             for f in "build/bin/${OUT_NAME}" "build/bin/${APP_NAME}"; do
               [ -f "$f" ] && cp "$f" "release/${BIN_BASE}" && break
             done
+            chmod +x "release/${BIN_BASE}" 2>/dev/null || true
           fi
 
           if [ -z "$(ls -A release/)" ]; then
@@ -156,3 +158,36 @@ jobs:
           generate_release_notes: true
           draft: false
           prerelease: ${{ contains(github.ref_name, '-') }}
+          body: |
+            ## 百炼视频 ${{ github.ref_name }}
+
+            ### 下载说明
+
+            | 平台 | 文件 |
+            |------|------|
+            | Windows x64 | `bailianvideo-*-windows-amd64.exe` |
+            | Windows ARM64 | `bailianvideo-*-windows-arm64.exe` |
+            | macOS Intel | `bailianvideo-*-darwin-amd64` |
+            | macOS Apple Silicon | `bailianvideo-*-darwin-arm64` |
+            | Linux x64 | `bailianvideo-*-linux-amd64` |
+
+            ### macOS 安装说明
+
+            本应用未签名，首次打开可能提示"身份不明的开发者"：
+
+            **方式一**：右键点击文件 → 选择「打开」→ 弹窗中点击「打开」
+
+            **方式二**：系统设置 → 隐私与安全性 → 底部「仍要打开」
+
+            终端方式：
+            ```bash
+            xattr -cr ./bailianvideo-*-darwin-*
+            ./bailianvideo-*-darwin-arm64
+            ```
+
+            ### Linux 运行
+
+            ```bash
+            chmod +x bailianvideo-*-linux-*
+            ./bailianvideo-*-linux-amd64
+            ```
