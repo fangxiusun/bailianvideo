@@ -6,6 +6,10 @@ export function ComputeFileSHA256(arg1) {
   return window['go']['main']['App']['ComputeFileSHA256'](arg1);
 }
 
+export function GetConfigManager() {
+  return window['go']['main']['App']['GetConfigManager']();
+}
+
 export function GetFileAsDataURL(arg1) {
   return window['go']['main']['App']['GetFileAsDataURL'](arg1);
 }
@@ -30,8 +34,16 @@ export function GetTaskList() {
   return window['go']['main']['App']['GetTaskList']();
 }
 
+export function GetTaskManager() {
+  return window['go']['main']['App']['GetTaskManager']();
+}
+
 export function GetVideoPath(arg1) {
   return window['go']['main']['App']['GetVideoPath'](arg1);
+}
+
+export function Init() {
+  return window['go']['main']['App']['Init']();
 }
 
 export function LoadConfig() {
@@ -58,12 +70,20 @@ export function SaveModels() {
   return window['go']['main']['App']['SaveModels']();
 }
 
+export function ServeFile(arg1, arg2, arg3) {
+  return window['go']['main']['App']['ServeFile'](arg1, arg2, arg3);
+}
+
 export function ShowError(arg1, arg2) {
   return window['go']['main']['App']['ShowError'](arg1, arg2);
 }
 
 export function ShowInfo(arg1, arg2) {
   return window['go']['main']['App']['ShowInfo'](arg1, arg2);
+}
+
+export function Shutdown() {
+  return window['go']['main']['App']['Shutdown']();
 }
 
 export function SubmitVideoTask(arg1) {

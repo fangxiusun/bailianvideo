@@ -148,15 +148,23 @@ echo.
 
 set "BIN_NAME=%APP_NAME%-%VERSION%-%OS%-%ARCH%.exe"
 
-wails build -platform "%OS%/%ARCH%" -o "%OUTPUT_DIR%\!BIN_NAME!" -s -ldflags "-s -w" -trimpath
+set "WAILS_OUT=%APP_NAME%-%OS%-%ARCH%.exe"
+wails build -platform "%OS%/%ARCH%" -o "!WAILS_OUT!" -s -ldflags "-s -w" -trimpath
 if errorlevel 1 (
     echo   [FAIL] Build %LABEL% failed
     echo.
     goto :eof
 )
 
+set "WAILS_BIN=build\bin\!WAILS_OUT!"
+if not exist "!WAILS_BIN!" (
+    echo   [FAIL] Build succeeded but binary not found at !WAILS_BIN!
+    echo.
+    goto :eof
+)
+copy /y "!WAILS_BIN!" "%OUTPUT_DIR%\!BIN_NAME!" >nul
 if not exist "%OUTPUT_DIR%\!BIN_NAME!" (
-    echo   [FAIL] Build succeeded but binary not found
+    echo   [FAIL] Failed to copy binary to output directory
     echo.
     goto :eof
 )

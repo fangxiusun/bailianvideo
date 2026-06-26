@@ -48,7 +48,18 @@
         </div>
     </div>
 
-    <script src="/src/wailsjs/runtime/runtime.js"></script>
+    <!-- Load Wails runtime only in desktop mode -->
+    <script>
+        // Detect if running in Wails desktop mode
+        if (typeof window.go !== 'undefined' && window.go.main && window.go.main.App) {
+            // Load Wails runtime
+            var script = document.createElement('script');
+            script.src = '/src/wailsjs/runtime/runtime.js';
+            document.head.appendChild(script);
+        }
+    </script>
+    <!-- Load adapter (must be before main.js) -->
+    <script src="/src/adapter.js"></script>
     <script src="/src/main.js" ></script>
 </body>
 </html>

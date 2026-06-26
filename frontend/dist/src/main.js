@@ -1,6 +1,4 @@
-﻿// Wails Go bindings wrapper
-const App = window.go.main.App;
-function showToast(msg, type) {
+﻿function showToast(msg, type) {
     type = type || 'info';
     const c = document.getElementById('toast-container');
     const t = document.createElement('div');
@@ -22,7 +20,7 @@ function statusBadge(status) {
 var settingsConfig = {};
 async function loadSettings() {
     try {
-        settingsConfig = await App.LoadConfig();
+        settingsConfig = await bridge.LoadConfig();
         document.getElementById('cfg-api-host').value = settingsConfig.api_host || '';
         document.getElementById('cfg-api-token').value = settingsConfig.api_token || '';
         document.getElementById('cfg-minio-endpoint').value = settingsConfig.minio_endpoint || '';
@@ -42,7 +40,7 @@ async function saveSettings() {
         minio_bucket: document.getElementById('cfg-minio-bucket').value.trim(),
         minio_use_ssl: document.getElementById('cfg-minio-ssl').checked
     };
-    try { await App.SaveConfig(cfg); settingsConfig=cfg; showToast('配置已保存','success'); }
+    try { await bridge.SaveConfig(cfg); settingsConfig=cfg; showToast('配置已保存','success'); }
     catch(e) { showToast('保存失败: '+e,'error'); }
 }
 async function testMinIO() {
@@ -53,7 +51,7 @@ async function testMinIO() {
         minio_bucket: document.getElementById('cfg-minio-bucket').value.trim(),
         minio_use_ssl: document.getElementById('cfg-minio-ssl').checked
     };
-    try { await App.TestMinIOConnection(cfg); showToast('MinIO连接测试成功!','success'); }
+    try { await bridge.TestMinIOConnection(cfg); showToast('MinIO连接测试成功!','success'); }
     catch(e) { showToast('MinIO连接失败: '+e,'error'); }
 }
 function toggleVis(inputId, el) {
@@ -109,7 +107,7 @@ async function initCreatePage() {
     +'<div><div class="card"><div class="card-title">📎 媒体数据</div><div id="media-list" class="media-list"></div><div id="add-media-area" class="add-media-area mt-8"></div></div>'
     +'<div style="margin-top:16px"><button class="btn btn-primary btn-lg" style="width:100%" onclick="submitVideoTask()">🚀 生成视频</button></div></div></div>';
     try {
-        var names = await App.GetModelNames();
+        var names = await bridge.GetModelNames();
         var sel = document.getElementById('model-select');
         names.forEach(function(n){ var o=document.createElement('option'); o.value=n; o.textContent=n; sel.appendChild(o); });
         sel.addEventListener('change', onModelChange);
@@ -120,7 +118,7 @@ async function onModelChange() {
     mediaItems = [];
     if (!modelName) { document.getElementById('model-info-box').classList.add('hidden'); return; }
     try {
-        var info = await App.GetModelInfo(modelName);
+        var info = await bridge.GetModelInfo(modelName);
         currentModel = info;
         var infoBox = document.getElementById('model-info-box');
         infoBox.classList.remove('hidden');
@@ -183,7 +181,7 @@ async function onModelChange() {
 function showHide(elemId, vis) { var el=document.getElementById(elemId); if(!el)return; var g=el.closest('.form-group'); if(!g)return; if(vis){g.classList.remove('hidden');g.style.display='';}else{g.classList.add('hidden');g.style.display='none';}}
 function showEl(id) { showHide(id, true); }
 function hideEl(id) { showHide(id, false); }
-function openLink(ev, url) { ev.preventDefault(); try{App.OpenVideoFile(url);}catch(e){} }
+function openLink(ev, url) { ev.preventDefault(); try{bridge.OpenVideoFile(url);}catch(e){} }
 function renderMediaArea() { renderMediaList(); renderAddMediaButtons(); }
 function renderMediaList() {
     var list = document.getElementById('media-list');
@@ -191,9 +189,10 @@ function renderMediaList() {
     var html='';
     mediaItems.forEach(function(item,idx){
         var name = item.filePath ? item.filePath.split('\\').pop() : '未知';
+        var previewUrl = bridge.isDesktop ? ('file:///'+(item.filePath||'').replace(/\\/g,'/')) : (item.remoteURL || '');
         var prev = '';
-        if(item.mediaCategory==='image') prev='<img src="file:///'+(item.filePath||'').replace(/\\/g,'/')+'" onerror="this.parentElement.innerHTML=\'🖼️\'" style="width:100%;height:100%;object-fit:cover">';
-        else if(item.mediaCategory==='video') prev='<video src="file:///'+(item.filePath||'').replace(/\\/g,'/')+'" muted style="width:100%;height:100%;object-fit:cover"></video>';
+        if(item.mediaCategory==='image') prev='<img src="'+previewUrl+'" onerror="this.parentElement.innerHTML=\'🖼️\'" style="width:100%;height:100%;object-fit:cover">';
+        else if(item.mediaCategory==='video') prev='<video src="'+previewUrl+'" muted style="width:100%;height:100%;object-fit:cover"></video>';
         else prev='🎵';
         html+='<div class="media-item"><div class="media-preview">'+prev+'</div>';
         html+='<div class="media-info"><div class="name">'+name+'</div>';
@@ -225,17 +224,48 @@ async function addMedia(typeName) {
     else if(mt.accept_types.startsWith('video'))cat='video';
     else if(mt.accept_types.startsWith('audio'))cat='audio';
     try{
-        var fp=await App.OpenFileDialog(mt.label, mt.accept_types, mt.extensions||[]);
-        if(!fp) return;
-        showToast('正在计算SHA256...','info');
-        var hash=await App.ComputeFileSHA256(fp);
-        mediaItems.push({mediaType:typeName,typeLabel:mt.label,mediaCategory:cat,filePath:fp,sha256:hash,remoteURL:'',uploaded:false});
-        renderMediaArea();
-        showToast('文件已添加: '+fp.split('\\').pop(),'success');
+        if(bridge.isDesktop){
+            // Desktop mode: use Wails file dialog
+            var fp=await bridge.OpenFileDialog(mt.label, mt.accept_types, mt.extensions||[]);
+            if(!fp) return;
+            showToast('正在计算SHA256...','info');
+            var hash=await bridge.ComputeFileSHA256(fp);
+            mediaItems.push({mediaType:typeName,typeLabel:mt.label,mediaCategory:cat,filePath:fp,sha256:hash,remoteURL:'',uploaded:false});
+            renderMediaArea();
+            showToast('文件已添加: '+fp.split(String.fromCharCode(92)).pop(),'success');
+        } else {
+            // Web mode: use HTML file input + upload
+            var input=document.createElement('input');
+            input.type='file';
+            input.accept=mt.accept_types||'*';
+            input.onchange=async function(){
+                if(!input.files||!input.files[0]) return;
+                var file=input.files[0];
+                showToast('正在上传 '+file.name+'...','info');
+                try{
+                    var result=await bridge.uploadFile(file);
+                    mediaItems.push({mediaType:typeName,typeLabel:mt.label,mediaCategory:cat,filePath:file.name,sha256:result.hash||'',remoteURL:result.url||'',uploaded:true});
+                    renderMediaArea();
+                    showToast('文件已上传: '+file.name,'success');
+                }catch(e){showToast('上传失败: '+e,'error');}
+            };
+            input.click();
+        }
     }catch(e){showToast('添加失败: '+e,'error');}
 }
 function removeMedia(idx){mediaItems.splice(idx,1);renderMediaArea();}
-function previewMedia(idx){var item=mediaItems[idx];if(!item||!item.filePath)return;showPreview(item.filePath,item.mediaCategory);}
+function previewMedia(idx){
+    var item=mediaItems[idx];
+    if(!item) return;
+    if(bridge.isDesktop){
+        if(!item.filePath) return;
+        showPreview(item.filePath, item.mediaCategory);
+    } else {
+        var url = item.remoteURL || item.filePath;
+        if(!url) return;
+        showPreview(url, item.mediaCategory);
+    }
+}
 async function submitVideoTask(){
     var model=document.getElementById('model-select').value;
     if(!model){showToast('请选择模型','warning');return;}
@@ -251,15 +281,17 @@ async function submitVideoTask(){
             }
         }
     }
-    // Upload media
-    for(var i=0;i<mediaItems.length;i++){
-        var item=mediaItems[i];
-        if(!item.uploaded){
-            showToast('正在上传 '+item.typeLabel+'...','info');
-            try{
-                var result=await App.UploadFileToMinIO(item.filePath,item.sha256);
-                item.remoteURL=result.url;item.uploaded=true;
-            }catch(e){showToast('上传失败: '+e,'error');return;}
+    // Upload media (only needed for desktop mode, web mode uploads on add)
+    if(bridge.isDesktop){
+        for(var i=0;i<mediaItems.length;i++){
+            var item=mediaItems[i];
+            if(!item.uploaded){
+                showToast('正在上传 '+item.typeLabel+'...','info');
+                try{
+                    var result=await bridge.UploadFileToMinIO(item.filePath,item.sha256);
+                    item.remoteURL=result.url;item.uploaded=true;
+                }catch(e){showToast('上传失败: '+e,'error');return;}
+            }
         }
     }
     // Build params
@@ -288,7 +320,7 @@ async function submitVideoTask(){
     var reqData={model:model,prompt:prompt,media:mediaItems.map(function(m){return{local_path:m.filePath,remote_url:m.remoteURL,media_type:m.mediaType,sha256:m.sha256};}),parameters:params};
     try{
         showToast('正在提交任务...','info');
-        var task=await App.SubmitVideoTask(JSON.stringify(reqData));
+        var task=await bridge.SubmitVideoTask(JSON.stringify(reqData));
         showToast('任务已提交! TaskID: '+task.task_id,'success');
         document.getElementById('prompt-input').value='';mediaItems=[];renderMediaArea();
         switchPage('tasks');loadTaskList();
@@ -306,7 +338,7 @@ function initTasksPage() {
 }
 async function loadTaskList() {
     try{
-        var tasks=await App.GetTaskList();
+        var tasks=await bridge.GetTaskList();
         var c=document.getElementById('task-list-container');
         if(!tasks||tasks.length===0){c.innerHTML='<div class="empty-state"><div class="icon">📋</div><p>暂无任务记录</p></div>';return;}
         var html='';
@@ -324,7 +356,7 @@ async function loadTaskList() {
 async function showTaskDetail(taskId) {
     currentDetailTaskId = taskId;
     try{
-        var t=await App.GetTaskDetail(taskId);
+        var t=await bridge.GetTaskDetail(taskId);
         if(!t){showToast('任务不存在','error');return;}
         document.getElementById('task-list-view').classList.add('hidden');
         document.getElementById('task-detail-view').classList.remove('hidden');
@@ -380,11 +412,12 @@ async function showPreview(filePath, category) {
     var parts = filePath.replace(/\\/g, "/").split("/");
     var fileName = parts[parts.length - 1];
     titleEl.textContent = fileName;
+    var isUrl = filePath.startsWith("http://") || filePath.startsWith("https://");
     body.innerHTML = '<div class="preview-loading">加载中...</div>';
     modal.classList.remove("hidden");
     try {
         if (category === "video" || category === "audio") {
-            var fileUrl = await App.GetFilePreviewURL(filePath);
+            var fileUrl = isUrl ? filePath : await bridge.GetFilePreviewURL(filePath);
             if (!fileUrl) throw new Error("无法获取文件URL");
             if (category === "video") {
                 body.innerHTML = '<video controls autoplay style="max-width:100%;max-height:75vh" src="' + fileUrl + '"></video>';
@@ -392,8 +425,8 @@ async function showPreview(filePath, category) {
                 body.innerHTML = '<div style="text-align:center;padding:20px"><div style="font-size:48px;margin-bottom:16px">🎵</div><div>' + fileName + '</div></div><audio controls autoplay src="' + fileUrl + '"></audio>';
             }
         } else if (category === "image") {
-            var dataUrl = await App.GetFileAsDataURL(filePath);
-            body.innerHTML = '<img src="' + dataUrl + '">';
+            var imgSrc = isUrl ? filePath : await bridge.GetFileAsDataURL(filePath);
+            body.innerHTML = '<img src="' + imgSrc + '">';
         } else {
             body.innerHTML = '<div style="text-align:center;padding:40px"><div style="font-size:48px">📄</div><div>' + fileName + '</div></div>';
         }
@@ -407,7 +440,8 @@ async function loadInlineVideo(filePath) {
     if (!container) return;
     container.innerHTML = '<div class="preview-loading">加载中...</div>';
     try {
-        var fileUrl = await App.GetFilePreviewURL(filePath);
+        var isUrl = filePath.indexOf('http://') === 0 || filePath.indexOf('https://') === 0;
+        var fileUrl = isUrl ? filePath : await bridge.GetFilePreviewURL(filePath);
         if (!fileUrl) throw new Error("无法获取文件URL");
         container.innerHTML = '<video controls style="width:100%;max-width:640px;border-radius:8px;background:#000" src="' + fileUrl + '"></video>';
     } catch(e) {
@@ -443,6 +477,7 @@ document.addEventListener('DOMContentLoaded',function(){
     });
     initSettingsPage();initCreatePage();initTasksPage();
     if(window.runtime){
+        // Desktop mode: Wails runtime events
         window.runtime.EventsOn('task:updated',function(data){
             try{
                 var t=JSON.parse(data);
@@ -454,6 +489,18 @@ document.addEventListener('DOMContentLoaded',function(){
         window.runtime.EventsOn('task:success',function(){showToast('🎉 视频生成完成!','success');});
         window.runtime.EventsOn('task:failed',function(data){
             try{var t=JSON.parse(data);showToast('❌ 任务失败: '+(t.fail_reason||'未知'),'error');}catch(e){showToast('❌ 任务失败','error');}
+        });
+    } else {
+        // Web mode: WebSocket task events via adapter
+        bridge.onTaskUpdate(function(data){
+            try{
+                var t=JSON.parse(data);
+                showToast('任务状态更新: '+t.status,t.status==='success'?'success':'info');
+                loadTaskList();
+                if(currentDetailTaskId && t.id===currentDetailTaskId){showTaskDetail(currentDetailTaskId);}
+                if(t.status==='success'){showToast('🎉 视频生成完成!','success');}
+                if(t.status==='failed'){showToast('❌ 任务失败: '+(t.fail_reason||'未知'),'error');}
+            }catch(e){}
         });
     }
 });

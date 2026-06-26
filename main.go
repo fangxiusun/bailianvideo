@@ -1,4 +1,4 @@
-package main
+﻿package main
 
 import (
 	"embed"
@@ -15,9 +15,9 @@ func main() {
 	app := NewApp()
 
 	err := wails.Run(&options.App{
-		Title:  "百炼视频 - AI视频生成工具",
-		Width:  1280,
-		Height: 800,
+		Title:    "百炼视频 - AI视频生成工具",
+		Width:    1280,
+		Height:   800,
 		MinWidth: 1024,
 		MinHeight: 700,
 		AssetServer: &assetserver.Options{
