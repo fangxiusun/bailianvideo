@@ -12,7 +12,7 @@ class AppAdapter {
         if (!this.isDesktop) {
             // Web mode - determine base URL
             this.baseUrl = window.location.origin;
-            this.connectWebSocket();
+            try { this.connectWebSocket(); } catch(e) { console.error('WebSocket init error:', e); }
         }
         
         console.log(`AppAdapter initialized in ${this.isDesktop ? 'desktop' : 'web'} mode`);
@@ -22,8 +22,15 @@ class AppAdapter {
     connectWebSocket() {
         if (this.isDesktop) return;
         
-        const wsUrl = `ws://${window.location.host}/ws/tasks`;
-        this.ws = new WebSocket(wsUrl);
+        const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${wsProtocol}//${window.location.host}/ws/tasks`;
+        try {
+            this.ws = new WebSocket(wsUrl);
+        } catch(e) {
+            console.error('WebSocket connection failed:', e);
+            this.ws = null;
+            return;
+        }
         
         this.ws.onopen = () => {
             console.log('WebSocket connected');

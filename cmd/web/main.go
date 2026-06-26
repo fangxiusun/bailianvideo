@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"strings"
 
 	"bailianvideo/internal/core"
 	"bailianvideo/internal/server"
@@ -51,7 +52,15 @@ func main() {
 	}
 
 	fmt.Printf("百炼视频 Web服务已启动\n")
-	fmt.Printf("访问地址: http://localhost%s\n", *addr)
+	hostDisplay := "localhost"
+	if strings.HasPrefix(*addr, ":") {
+		if *addr != ":80" && *addr != ":" {
+			hostDisplay = "localhost" + *addr
+		}
+	} else {
+		hostDisplay = *addr
+	}
+	fmt.Printf("访问地址: http://%s\n", hostDisplay)
 
 	if err := srv.Start(); err != nil {
 		fmt.Fprintf(os.Stderr, "Server error: %v\n", err)
